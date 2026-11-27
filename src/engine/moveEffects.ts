@@ -6,6 +6,7 @@ import {
   GearMove,
   LegalMove,
   LightningMove,
+  MirrorMove,
   WideMove,
 } from './moves';
 import { Axis, Direction, mod } from './types';
@@ -117,6 +118,26 @@ export class LightningMoveEffect extends MoveEffect {
   }
 }
 
+export class MirrorMoveEffect extends MoveEffect {
+  readonly effectKey = 'MIRROR';
+  private readonly axis: Axis;
+
+  constructor(axis: Axis, metadata?: MoveEffectMetadata) {
+    super(metadata);
+    this.axis = axis;
+  }
+
+  makeMove(direction: Direction, offset: number, board: GameBoard): LegalMove {
+    if (
+      (this.axis === Axis.HORIZONTAL && board.rowContainsMirror(offset)) ||
+      (this.axis === Axis.VERTICAL && board.colContainsMirror(offset))
+    ) {
+      return new MirrorMove(this.axis, direction, offset, board.numRows, board.numCols);
+    }
+    return new BasicMove(this.axis, direction, offset, board.numRows, board.numCols);
+  }
+}
+
 export class BandagedMoveEffect extends MoveEffect {
   readonly effectKey = 'BANDAGED';
   private readonly axis: Axis;
@@ -202,6 +223,8 @@ export function makeMoveEffect(id: string, axis: Axis): MoveEffect {
       return new GearMoveEffect(axis, metadata);
     case 'LIGHTNING':
       return new LightningMoveEffect(axis, metadata);
+    case 'MIRROR':
+      return new MirrorMoveEffect(axis, metadata);
     default:
       return new BasicMoveEffect(axis, metadata);
   }

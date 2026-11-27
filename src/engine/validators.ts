@@ -83,6 +83,19 @@ export class StaticCellsValidator extends MoveValidator {
   }
 }
 
+export class HeavyValidator extends MoveValidator {
+  override validate(move: LegalMove, board: GameBoard): Move {
+    const heavyCoords: Coord[] = [];
+    for (const t of move.transitions) {
+      if (board.getCell(t.y0, t.x0).isHeavy()) {
+        heavyCoords.push({ row: t.y0, col: t.x0 });
+      }
+    }
+    const uniqueHeavy = dedupeCoords(heavyCoords);
+    return uniqueHeavy.length >= 2 ? new IllegalMove(uniqueHeavy, []) : move;
+  }
+}
+
 function dedupeCoords(coords: Coord[]): Coord[] {
   const seen = new Set<string>();
   const out: Coord[] = [];
@@ -140,6 +153,8 @@ export function makeMoveValidator(id: string): MoveValidator {
       return new EnablerValidator((theme) => validatorHelpText('ENABLER', theme));
     case 'STATIC':
       return new StaticCellsValidator((theme) => validatorHelpText('STATIC', theme));
+    case 'HEAVY':
+      return new HeavyValidator((theme) => validatorHelpText('HEAVY', theme));
     case 'NONE':
     default:
       return new MoveValidator('');

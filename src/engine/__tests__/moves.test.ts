@@ -7,6 +7,7 @@ import {
   IllegalMove,
   LegalMove,
   LightningMove,
+  MirrorMove,
   WideMove,
   stringToMove,
 } from '../moves';
@@ -104,6 +105,7 @@ describe('moves', () => {
       new GearMove(Axis.HORIZONTAL, Direction.BACKWARD, 0, 3, 3),
       new CarouselMove(Axis.VERTICAL, Direction.FORWARD, 1, 3, 3),
       new LightningMove(Axis.HORIZONTAL, Direction.FORWARD, 2, 3, 3),
+      new MirrorMove(Axis.HORIZONTAL, Direction.FORWARD, 0, 3, 4),
     ];
 
     for (const move of moves) {

@@ -1,4 +1,5 @@
 import rawCampaign from './campaign.json';
+import { getExperimentalContent } from './experimental';
 
 export interface LevelData {
   id: string;
@@ -71,7 +72,11 @@ function hydrateCampaign(raw: CompactCampaignJson): CampaignData {
       };
     }
   }
-  return { packs: raw.packs, levels };
+  const exp = getExperimentalContent();
+  return {
+    packs: [...raw.packs, ...exp.packs],
+    levels: { ...levels, ...exp.levels },
+  };
 }
 
 export const campaign: CampaignData = hydrateCampaign(

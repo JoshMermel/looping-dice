@@ -10,6 +10,8 @@ export interface GameCellConfiguration {
   isLightning: boolean;
   isFixed: boolean;
   isEnabler: boolean;
+  isHeavy: boolean;
+  isMirror: boolean;
   color: number;
   numPips: number;
 }
@@ -27,6 +29,8 @@ export function parseCellConfig(id: string): GameCellConfiguration {
       isLightning: false,
       isFixed: false,
       isEnabler: false,
+      isHeavy: false,
+      isMirror: false,
       color: num % 6,
       numPips: Math.trunc(num / 6) + 1,
     };
@@ -41,6 +45,8 @@ export function parseCellConfig(id: string): GameCellConfiguration {
   const hasBondRight = id.includes('R');
   const isFixed = id.includes('F');
   const isEnabler = id.includes('E');
+  const isHeavy = id.includes('W');
+  const isMirror = id.includes('M');
 
   const parts = id.split(' ');
   const lastPart = parts[parts.length - 1];
@@ -74,6 +80,8 @@ export function parseCellConfig(id: string): GameCellConfiguration {
     isLightning,
     isFixed,
     isEnabler,
+    isHeavy,
+    isMirror,
     color,
     numPips,
   };

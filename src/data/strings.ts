@@ -69,6 +69,11 @@ export const MOVE_EFFECT_HELP: Record<
     col: 'Vertical moves which include a lightning bolt travel twice as far',
     both: 'Horizontal and vertical moves which include a lightning bolt travel twice as far',
   },
+  MIRROR: {
+    row: 'Horizontal moves which include a mirror die reverse the row',
+    col: 'Vertical moves which include a mirror die reverse the column',
+    both: 'Moves containing a mirror die reverse the order of that row or column',
+  },
 };
 
 export function wideMoveEffectHelp(depth: number): {
@@ -97,6 +102,8 @@ export function validatorHelpText(
       return 'Moves must contain a gold die';
     case 'STATIC':
       return `${fixedColor} dice prevent moves`;
+    case 'HEAVY':
+      return 'A row or column with 2 or more heavy dice cannot move';
     default:
       return '';
   }
@@ -173,6 +180,14 @@ export function getTutorialText(
       'In EW, moves are valid if an Enabler die is used in any part of the move',
     hybrid_explain_gw:
       'In GW, row moves are always one kind of move and column moves are the other type',
+    heavy_overview_helptext:
+      'In "Heavy" mode, rows/columns with 2 or more heavy dice are too heavy to move',
+    heavy_parking_helptext:
+      'Move heavy dice one at a time and park them in separate lanes to keep paths open',
+    mirror_overview_helptext:
+      'In "Mirror" mode, swiping a row or column containing a mirror die reverses its order',
+    mirror_reposition_helptext:
+      'Use normal rows and columns to move the mirror die into the lane you want to flip',
   };
   return map[id] ?? id;
 }

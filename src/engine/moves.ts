@@ -8,6 +8,10 @@ export function easeOutBack(x: number): number {
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 }
 
+export function easeInOutCubic(x: number): number {
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
 export function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -374,6 +378,71 @@ export class LightningMove extends LegalMove {
   }
 }
 
+export class MirrorMove extends LegalMove {
+  constructor(
+    axis: Axis,
+    direction: Direction,
+    offset: number,
+    numRows: number,
+    numCols: number,
+  ) {
+    super(axis, direction, offset, numRows, numCols);
+    if (axis === Axis.HORIZONTAL) {
+      for (let col = 0; col < numCols; col++) {
+        this.transitions.push({
+          x0: col,
+          y0: offset,
+          x1: numCols - 1 - col,
+          y1: offset,
+        });
+      }
+    } else {
+      for (let row = 0; row < numRows; row++) {
+        this.transitions.push({
+          x0: offset,
+          y0: row,
+          x1: offset,
+          y1: numRows - 1 - row,
+        });
+      }
+    }
+  }
+
+  // Use zero-overshoot easing so reflecting cells stay cleanly inside the board edges
+  override run(board: GameBoard, startTime: number, endTime: number, currentTime: number): void {
+    if (currentTime < startTime) {
+      return;
+    }
+    let progress: number;
+    if (currentTime < endTime) {
+      const t = (currentTime - startTime) / (endTime - startTime);
+      progress = prefersReducedMotion() ? t : easeInOutCubic(t);
+    } else {
+      progress = 1.0;
+    }
+
+    this.animateProgress(progress, board);
+
+    if (currentTime >= endTime) {
+      this.finalize(board);
+    }
+  }
+
+  inverse(): LegalMove {
+    return new MirrorMove(
+      this.axis,
+      opposite(this.direction),
+      this.offset,
+      this.numRows,
+      this.numCols,
+    );
+  }
+
+  toString(): string {
+    return `MIRROR ${this.axis} ${this.direction} ${this.offset}`;
+  }
+}
+
 export function isLegalMove(move: Move): move is LegalMove {
   return move.kind === 'legal';
 }
@@ -416,6 +485,8 @@ export function stringToMove(
       return new CarouselMove(axis, direction, offset, numRows, numCols);
     case 'LIGHTNING':
       return new LightningMove(axis, direction, offset, numRows, numCols);
+    case 'MIRROR':
+      return new MirrorMove(axis, direction, offset, numRows, numCols);
     default:
       return null;
   }

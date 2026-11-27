@@ -6,6 +6,7 @@ import {
   CarouselMoveEffect,
   GearMoveEffect,
   LightningMoveEffect,
+  MirrorMoveEffect,
   WideMoveEffect,
 } from '../moveEffects';
 import {
@@ -13,6 +14,7 @@ import {
   CarouselMove,
   GearMove,
   LightningMove,
+  MirrorMove,
   WideMove,
   isIllegalMove,
   isLegalMove,
@@ -23,6 +25,7 @@ import {
   CombinedValidator,
   DynamicBlockingValidator,
   EnablerValidator,
+  HeavyValidator,
   StaticCellsValidator,
 } from '../validators';
 
@@ -74,6 +77,28 @@ describe('MoveEffects', () => {
     const mUnbonded = hEffect.makeMove(Direction.FORWARD, 3, board) as WideMove;
     expect(mUnbonded.offset).toBe(3);
     expect(mUnbonded.depth).toBe(1);
+  });
+
+  it('switches between MirrorMove and BasicMove based on mirror die presence and reverses lanes', () => {
+    const board = GameBoard.fromStrings(3, 4, [
+      'M 0', '1', '2', '3',
+      '4', '5', '6', '7',
+      '8', '9', '10', '11',
+    ]);
+    const hEffect = new MirrorMoveEffect(Axis.HORIZONTAL);
+    const mirrorMove = hEffect.makeMove(Direction.FORWARD, 0, board);
+    expect(mirrorMove).toBeInstanceOf(MirrorMove);
+    expect(hEffect.makeMove(Direction.FORWARD, 1, board)).toBeInstanceOf(BasicMove);
+
+    mirrorMove.animateProgress(1.0, board);
+    mirrorMove.finalize(board);
+    expect(board.toArray().slice(0, 4)).toEqual(['3', '2', '1', 'M 0']);
+
+    // MirrorMove is self-inverse
+    const inv = mirrorMove.inverse();
+    inv.animateProgress(1.0, board);
+    inv.finalize(board);
+    expect(board.toArray().slice(0, 4)).toEqual(['M 0', '1', '2', '3']);
   });
 });
 
@@ -199,5 +224,48 @@ describe('MoveValidators', () => {
       expect(res.lockCoords).toEqual([{ row: 1, col: 0 }]);
       expect(res.keyCoords).toEqual([{ row: 0, col: 0 }]);
     }
+  });
+
+  it('HeavyValidator allows lanes with 0 or 1 heavy die and jams lanes with 2+', () => {
+    const board = GameBoard.fromStrings(3, 3, [
+      'W 4', 'W 0', '2',
+      '0', '1', '2',
+      'W 2', '1', '2',
+    ]);
+    const validator = new HeavyValidator();
+
+    // Row 0 has 2 heavy dice -> blocked, flashing both heavy cells
+    const blockedRow = validator.validate(
+      new BasicMove(Axis.HORIZONTAL, Direction.FORWARD, 0, 3, 3),
+      board,
+    );
+    expect(isIllegalMove(blockedRow)).toBe(true);
+    if (isIllegalMove(blockedRow)) {
+      expect(blockedRow.lockCoords).toEqual([
+        { row: 0, col: 0 },
+        { row: 0, col: 1 },
+      ]);
+    }
+
+    // Col 0 has 2 heavy dice -> blocked
+    const blockedCol = validator.validate(
+      new BasicMove(Axis.VERTICAL, Direction.FORWARD, 0, 3, 3),
+      board,
+    );
+    expect(isIllegalMove(blockedCol)).toBe(true);
+
+    // Row 2 has 1 heavy die -> legal!
+    expect(
+      isLegalMove(
+        validator.validate(new BasicMove(Axis.HORIZONTAL, Direction.FORWARD, 2, 3, 3), board),
+      ),
+    ).toBe(true);
+
+    // Row 1 has 0 heavy dice -> legal!
+    expect(
+      isLegalMove(
+        validator.validate(new BasicMove(Axis.HORIZONTAL, Direction.FORWARD, 1, 3, 3), board),
+      ),
+    ).toBe(true);
   });
 });

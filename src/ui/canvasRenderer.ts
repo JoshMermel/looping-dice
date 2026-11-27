@@ -39,6 +39,8 @@ const ICON_PATH_DATA = {
   hArrow: 'M6.99,11L3,15l3.99,4v-3H14v-2H6.99v-3zM21,9l-3.99,-4v3H10v2h7.01v3L21,9z',
   vArrow: 'M16,17.01V10h-2v7.01h-3L15,21l4,-3.99h-3zM9,3L5,6.99h3V14h2V6.99h3L9,3z',
   lightning: 'M7,2v11h3v9l7,-12h-4l4,-8z',
+  weight: 'M12 3a3.5 3.5 0 0 0-3.5 3.5c0 .93.36 1.77.96 2.4L6.8 10.5A2 2 0 0 0 5.5 12.1L4.2 19a2 2 0 0 0 1.97 2.35h11.66A2 2 0 0 0 19.8 19l-1.3-6.9a2 2 0 0 0-1.3-1.6l-2.66-1.6a3.48 3.48 0 0 0 .96-2.4A3.5 3.5 0 0 0 12 3zm0 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z',
+  mirror: 'M15 21h2v-2h-2v2zm4-12h2V7h-2v2zM3 5v14c0 1.1.9 2 2 2h4v-2H5V5h4V3H5c-1.1 0-2 .9-2 2zm16-2v2h2c0-1.1-.9-2-2-2zm-8 20h2V1h-2v22zm8-6h2v-2h-2v2zM15 5h2V3h-2v2zm4 8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2z',
 } as const;
 
 type IconName = keyof typeof ICON_PATH_DATA;
@@ -53,6 +55,8 @@ function getIconPath(name: IconName): Path2D {
       hArrow: new Path2D(ICON_PATH_DATA.hArrow),
       vArrow: new Path2D(ICON_PATH_DATA.vArrow),
       lightning: new Path2D(ICON_PATH_DATA.lightning),
+      weight: new Path2D(ICON_PATH_DATA.weight),
+      mirror: new Path2D(ICON_PATH_DATA.mirror),
     };
   }
   return cachedPaths[name];
@@ -232,7 +236,7 @@ function drawCellInstance(
   }
 
   const { config } = cell;
-  const isSquare = config.isEnabler || config.isFixed;
+  const isSquare = config.isEnabler || config.isFixed || config.isHeavy;
 
   // Draw cell background and clip symbols to the cell's true full-size shape
   // (intersected with the outer board clip set by renderBoard).
@@ -253,6 +257,12 @@ function drawCellInstance(
     drawIcon(ctx, 'lock', left, top, right, bottom, palette.pipColor);
   } else if (config.isLightning) {
     drawIcon(ctx, 'lightning', left, top, right, bottom, palette.pipColor);
+  } else if (config.isMirror) {
+    const pad = fullW * 0.14;
+    drawIcon(ctx, 'mirror', left + pad, top + pad, right - pad, bottom - pad, palette.pipColor);
+  } else if (config.isHeavy) {
+    const pad = fullW * 0.14;
+    drawIcon(ctx, 'weight', left + pad, top + pad, right - pad, bottom - pad, palette.pipColor);
   } else if (config.isHoriz) {
     drawIcon(ctx, 'hArrow', left, top, right, bottom, palette.pipColor);
   } else if (config.isVert) {

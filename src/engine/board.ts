@@ -104,6 +104,20 @@ export class GameBoard {
     return false;
   }
 
+  rowContainsMirror(offset: number): boolean {
+    for (let col = 0; col < this.numCols; col++) {
+      if (this.getCell(offset, col).isMirror()) return true;
+    }
+    return false;
+  }
+
+  colContainsMirror(offset: number): boolean {
+    for (let row = 0; row < this.numRows; row++) {
+      if (this.getCell(row, offset).isMirror()) return true;
+    }
+    return false;
+  }
+
   toArray(): string[] {
     const out: string[] = [];
     for (let row = 0; row < this.numRows; row++) {

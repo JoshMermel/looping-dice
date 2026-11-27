@@ -66,6 +66,14 @@ export class GameCell {
     return this.config.isEnabler;
   }
 
+  isHeavy(): boolean {
+    return this.config.isHeavy;
+  }
+
+  isMirror(): boolean {
+    return this.config.isMirror;
+  }
+
   copy(): GameCell {
     const cloned = new GameCell(
       this.x,

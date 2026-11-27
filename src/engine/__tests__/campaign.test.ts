@@ -6,10 +6,10 @@ import { makeMoveFactory } from '../moveFactory';
 import { Axis, Direction, sameElements } from '../types';
 
 describe('bundled campaign data & GameSession', () => {
-  it('contains all 31 packs and 423 levels with valid specs', () => {
-    expect(campaign.packs.length).toBe(31);
+  it('contains all 33 packs (31 original + 2 experimental) and 439 levels with valid specs', () => {
+    expect(campaign.packs.length).toBe(33);
     const allIds = Object.keys(campaign.levels);
-    expect(allIds.length).toBe(423);
+    expect(allIds.length).toBe(439);
 
     for (const id of allIds) {
       const level = campaign.levels[id];
@@ -109,5 +109,53 @@ describe('bundled campaign data & GameSession', () => {
 
     session.resetPreview();
     expect(session.getDisplayBoard()).toBe(session.board);
+  });
+
+  it('solves all 16 experimental Heavy & Mirror draft puzzles cleanly via GameSession', () => {
+    const solutions: Record<string, string[]> = {
+      exp_heavy_1: ['R0', "C1'", "R0'", "R1'"],
+      exp_heavy_2: ['R1', "C0'", "R0'", "C1'", "R2'"],
+      exp_heavy_3: ["R1'", 'C2', 'R2', 'C2', 'R1'],
+      exp_heavy_4: ['R1', "R2'", "C1'", "R2'", "C1'", "R0'", 'C0'],
+      exp_heavy_5: ['R0', 'R0', 'R1', "R2'", "C0'", 'R1', 'C1'],
+      exp_heavy_6: ['C2', "R2'", "C1'", 'R1', 'R1', "R2'"],
+      exp_heavy_7: ["R1'", "R3'", 'C0', 'R0', 'R0', 'R1'],
+      exp_heavy_8: ['R0', "R1'", 'R2', 'C0', "C1'", "C2'", 'R2', "C1'"],
+      exp_mirror_1: ['R0', 'C2', "R1'", "C2'"],
+      exp_mirror_2: ['R0', "R2'", "C1'", "R1'", "C2'"],
+      exp_mirror_3: ['R0', 'R0', 'R1', 'R1', 'R2', 'C0'],
+      exp_mirror_4: ['R0', 'C1', 'C3', "R1'", "C1'", "C3'", 'R1'],
+      exp_mirror_5: ['R0', 'R1', 'R1', 'R2', 'R2', "R3'"],
+      exp_mirror_6: ['R0', 'R3', 'C0', "R1'", "R2'", 'C0'],
+      exp_mirror_7: ['C0', 'R1', 'C0', 'R0', 'R1', 'R2', 'R2'],
+      exp_mirror_8: ['R0', 'R1', 'R1', 'R2', 'R2', 'R3', 'C0', 'C3'],
+    };
+
+    for (const [id, moves] of Object.entries(solutions)) {
+      const level = getLevelData(id);
+      expect(level, `missing ${id}`).not.toBeNull();
+      const session = new GameSession({
+        id: level!.id,
+        displayId: level!.displayId,
+        numRows: level!.numRows,
+        numCols: level!.numCols,
+        moveFactory: makeMoveFactory(level!.moveFactorySpec),
+        initial: level!.initial,
+        goal: level!.goal,
+        tutorialText: level!.tutorialText,
+      });
+
+      let t = 0;
+      for (const token of moves) {
+        const axis = token.startsWith('R') ? Axis.HORIZONTAL : Axis.VERTICAL;
+        const dir = token.endsWith("'") ? Direction.BACKWARD : Direction.FORWARD;
+        const offset = Number.parseInt(token.slice(1), 10);
+        session.enqueueMove(axis, dir, offset, t);
+        t += 300;
+        session.update(t);
+      }
+      expect(session.numMoves, `${id} move count`).toBe(moves.length);
+      expect(session.isSolved(), `${id} should be solved`).toBe(true);
+    }
   });
 });
