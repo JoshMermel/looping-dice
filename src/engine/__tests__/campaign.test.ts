@@ -6,10 +6,10 @@ import { makeMoveFactory } from '../moveFactory';
 import { Axis, Direction, sameElements } from '../types';
 
 describe('bundled campaign data & GameSession', () => {
-  it('contains all 33 packs (31 original + 2 experimental) and 439 levels with valid specs', () => {
+  it('contains all 33 packs (31 original + 2 experimental) and 463 levels with valid specs', () => {
     expect(campaign.packs.length).toBe(33);
     const allIds = Object.keys(campaign.levels);
-    expect(allIds.length).toBe(439);
+    expect(allIds.length).toBe(463);
 
     for (const id of allIds) {
       const level = campaign.levels[id];
@@ -100,36 +100,65 @@ describe('bundled campaign data & GameSession', () => {
 
     session.setPreview(Axis.HORIZONTAL, Direction.FORWARD, 0, 0.25);
     const board1 = session.getDisplayBoard();
-    expect(board1.getCell(0, 0).offsetX).toBeCloseTo(0.25);
+    expect(board1.getCell(0, 0).offsetX).toBeCloseTo(0.16);
 
     session.setPreview(Axis.HORIZONTAL, Direction.FORWARD, 0, 0.5);
     const board2 = session.getDisplayBoard();
     expect(board2).toBe(board1); // Same cached GameBoard instance (zero reallocations)
-    expect(board2.getCell(0, 0).offsetX).toBeCloseTo(0.5);
+    expect(board2.getCell(0, 0).offsetX).toBeCloseTo(0.16);
 
     session.resetPreview();
     expect(session.getDisplayBoard()).toBe(session.board);
   });
 
-  it('solves all 16 experimental Heavy & Mirror draft puzzles cleanly via GameSession', () => {
+  it('solves all 40 experimental Heavy & Mirror draft puzzles cleanly via GameSession', () => {
     const solutions: Record<string, string[]> = {
       exp_heavy_1: ['R0', "C1'", "R0'", "R1'"],
+      exp_heavy_triple_stripe: ['C0', "C2'", 'R2', "R0'"],
+      exp_heavy_plus: ['R2', "C1'", 'R0', 'C0'],
       exp_heavy_2: ['R1', "C0'", "R0'", "C1'", "R2'"],
-      exp_heavy_3: ["R1'", 'C2', 'R2', 'C2', 'R1'],
-      exp_heavy_4: ['R1', "R2'", "C1'", "R2'", "C1'", "R0'", 'C0'],
-      exp_heavy_5: ['R0', 'R0', 'R1', "R2'", "C0'", 'R1', 'C1'],
+      exp_heavy_rotate_180: ["R0'", 'R1', 'C2', 'R0', 'C1'],
+      exp_heavy_stack_up: ['R0', 'C0', 'R0', "C1'", "C1'", "R3'"],
+      exp_heavy_icy_river: ['C1', 'R2', 'C3', 'C0', 'R1', 'R0'],
       exp_heavy_6: ['C2', "R2'", "C1'", 'R1', 'R1', "R2'"],
       exp_heavy_7: ["R1'", "R3'", 'C0', 'R0', 'R0', 'R1'],
-      exp_heavy_8: ['R0', "R1'", 'R2', 'C0', "C1'", "C2'", 'R2', "C1'"],
+      exp_heavy_4: ['R1', "R2'", "C1'", "R2'", "C1'", "R0'", 'C0'],
+      exp_heavy_dominoes: ["C0'", 'R1', "C0'", 'R4', "C0'", "C0'", "R3'"],
+      exp_heavy_make_columns: ['C2', 'R1', 'C0', "C1'", "C2'", "R3'", 'R0'],
+      exp_heavy_countdown: ["C1'", "C3'", 'R2', 'C1', 'R2', 'C3', "R1'"],
+      exp_heavy_peas_in_a_pod: ['C2', "R1'", 'R2', "R3'", "R0'", "C1'", 'R1', 'R0'],
+      exp_heavy_keep_bottom_stripe: ['C1', "C2'", "R3'", "C1'", 'R2', 'C0', 'R2', "R0'"],
+      exp_heavy_swap_stairs: ["R0'", 'R2', 'C0', "C2'", 'R1', 'C1', 'R1', 'C0', 'R2'],
+      exp_heavy_ring: ['R1', 'R1', "C0'", 'R1', "C0'", 'C1', "R3'", 'R2', 'C3'],
+      exp_heavy_flip_5: ['R0', 'R3', 'C0', 'C0', 'R3', "C0'", "R0'", "C0'", "R3'", "R0'"],
+      exp_heavy_make_square: ['R3', "C0'", 'C1', 'C1', "R0'", 'C2', 'R2', 'C3', "C0'", 'R2'],
+      exp_heavy_quad_stripe: ["C2'", 'R2', 'C0', "C3'", "R0'", "C3'", "R3'", "C2'", "R3'", 'R2'],
       exp_mirror_1: ['R0', 'C2', "R1'", "C2'"],
-      exp_mirror_2: ['R0', "R2'", "C1'", "R1'", "C2'"],
-      exp_mirror_3: ['R0', 'R0', 'R1', 'R1', 'R2', 'C0'],
-      exp_mirror_4: ['R0', 'C1', 'C3', "R1'", "C1'", "C3'", 'R1'],
-      exp_mirror_5: ['R0', 'R1', 'R1', 'R2', 'R2', "R3'"],
+      exp_mirror_center_lock: ['R1', 'C0', 'R0', "C2'", 'R1'],
+      exp_mirror_rotate_180: ['R0', 'R1', 'C1', 'C2', 'R0'],
+      exp_mirror_flip_5: ['R0', 'C0', 'R4', 'C1', "R4'"],
+      exp_mirror_plus: ['R0', "C0'", 'R2', 'C0', "R2'", 'C1'],
+      exp_mirror_dominoes: ['R1', "C0'", 'R0', 'C0', 'C1', 'C0'],
+      exp_mirror_stack_up: ['R0', 'R3', 'C0', 'R1', 'R0', "C0'"],
       exp_mirror_6: ['R0', 'R3', 'C0', "R1'", "R2'", 'C0'],
-      exp_mirror_7: ['C0', 'R1', 'C0', 'R0', 'R1', 'R2', 'R2'],
-      exp_mirror_8: ['R0', 'R1', 'R1', 'R2', 'R2', 'R3', 'C0', 'C3'],
+      exp_mirror_pip_stairs: ['C0', 'C2', "R0'", 'C2', 'C0', 'R3'],
+      exp_mirror_4: ['R0', 'C1', 'C3', "R1'", "C1'", "C3'", 'R1'],
+      exp_mirror_icy_river: ['R0', 'R1', 'R1', 'C3', "R2'", "C1'", 'R0'],
+      exp_mirror_peas_in_a_pod: ['R1', 'R2', 'C0', "C3'", 'R1', 'C3', 'C0'],
+      exp_mirror_swap_triangles: ['R0', 'R1', 'R2', 'C0', 'C2', 'C1', 'R0'],
+      exp_mirror_make_columns: ['R0', 'C0', 'R1', 'C1', 'R1', 'C0', "R3'", 'R1'],
+      exp_mirror_keep_bottom_stripe: ['C2', "R2'", 'R3', 'C0', 'C0', 'R3', 'C2', "R0'"],
+      exp_mirror_dual_countdown: ['R0', 'C2', 'C3', 'R2', 'R0', "C1'", "C0'", 'R0'],
+      exp_mirror_swap_stairs: ["R1'", 'C0', "C1'", 'C2', 'R3', "R2'", "R1'", 'R0'],
+      exp_mirror_triple_stripe: ['R0', "C0'", 'R1', "C0'", 'R0', 'C0', 'R0', 'C1', 'R0', 'C0'],
+      exp_mirror_stratego: ['C0', 'C2', "R0'", 'R3', "C2'", "R0'", "C0'", 'R3', 'R1', "R0'"],
+      exp_mirror_pip_grid: ["R1'", "C1'", "R1'", "C1'", 'C2', 'R0', 'C0', 'R2', "R1'", 'R0'],
     };
+
+    // Ensure every experimental level in both packs is covered
+    const expPacks = campaign.packs.filter((p) => p.slug.startsWith('exp_'));
+    const expIds = expPacks.flatMap((p) => p.levelIds);
+    expect(Object.keys(solutions).sort()).toEqual(expIds.sort());
 
     for (const [id, moves] of Object.entries(solutions)) {
       const level = getLevelData(id);

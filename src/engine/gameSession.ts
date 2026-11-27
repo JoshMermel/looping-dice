@@ -12,7 +12,7 @@ import {
 import { Axis, Direction, sameElements } from './types';
 
 export const ECCENTRICITY_THRESHOLD = 0.06;
-export const MIN_PREVIEW_PROGRESS = 0.18;
+export const PREVIEW_PROGRESS = 0.16;
 
 export interface GameplayParams {
   id: string;
@@ -217,7 +217,7 @@ export class GameSession {
     axis: Axis,
     direction: Direction,
     offset: number,
-    progress = MIN_PREVIEW_PROGRESS,
+    _progress = PREVIEW_PROGRESS,
   ): void {
     const key = `${axis}:${direction}:${offset}`;
     if (!this.previewCache || this.previewCache.key !== key) {
@@ -229,10 +229,9 @@ export class GameSession {
       this.previewCache = { key, board, move, unvalidated };
     }
 
-    // Clamp progress so preview shows a clear slice without looking committed.
-    const clampedProgress = Math.max(MIN_PREVIEW_PROGRESS, Math.min(0.65, progress));
-    this.previewCache.move.animateProgress(clampedProgress, this.previewCache.board);
-    this.previewCache.unvalidated?.animateProgress(clampedProgress, this.previewCache.board);
+    // Match Android's crisp, subtle nudge preview so partial drags don't over-slide.
+    this.previewCache.move.animateProgress(PREVIEW_PROGRESS, this.previewCache.board);
+    this.previewCache.unvalidated?.animateProgress(PREVIEW_PROGRESS, this.previewCache.board);
   }
 
   resetPreview(): void {

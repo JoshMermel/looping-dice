@@ -201,12 +201,6 @@ export function mountGameplayView(
     const completedCount = pack.levelIds.filter(
       (id) => typeof highscores[id] === 'number',
     ).length;
-    const currentIndex = pack.levelIds.indexOf(params.id);
-    const prevId = currentIndex > 0 ? pack.levelIds[currentIndex - 1] : null;
-    const nextId =
-      currentIndex >= 0 && currentIndex + 1 < pack.levelIds.length
-        ? pack.levelIds[currentIndex + 1]
-        : null;
 
     const header = el(
       'div',
@@ -266,40 +260,7 @@ export function mountGameplayView(
       grid.appendChild(btn);
     }
 
-    const navFooter = el(
-      'div',
-      { className: 'rail-nav-footer' },
-      el(
-        'button',
-        {
-          type: 'button',
-          className: 'hud-action-btn',
-          disabled: !prevId,
-          onClick: () => {
-            if (!prevId) return;
-            persist();
-            navigate({ view: 'level', id: prevId });
-          },
-        },
-        '← Prev',
-      ),
-      el(
-        'button',
-        {
-          type: 'button',
-          className: 'hud-action-btn',
-          disabled: !nextId,
-          onClick: () => {
-            if (!nextId) return;
-            persist();
-            navigate({ view: 'level', id: nextId });
-          },
-        },
-        'Next →',
-      ),
-    );
-
-    packRailEl.append(header, grid, navFooter);
+    packRailEl.append(header, grid);
     window.requestAnimationFrame(() => {
       activeBtn?.scrollIntoView({ block: 'nearest' });
     });
