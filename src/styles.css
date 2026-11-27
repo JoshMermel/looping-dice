@@ -206,6 +206,11 @@ a {
   cursor: default;
 }
 
+.icon-btn.desktop-only,
+.icon-btn.wide-desktop-only {
+  display: none;
+}
+
 .text-btn {
   border: none;
   border-radius: 8px;
@@ -756,6 +761,10 @@ a {
     display: flex;
   }
 
+  .icon-btn.desktop-only {
+    display: inline-flex;
+  }
+
   .hud-controls.desktop-only {
     display: grid;
   }
@@ -765,7 +774,8 @@ a {
     display: inline-block;
   }
 
-  .desktop-hide {
+  .desktop-hide,
+  .help-quick-toggles.desktop-hide {
     display: none;
   }
 
@@ -890,15 +900,54 @@ a {
   }
 }
 
-@media (max-width: 440px) {
+@media (max-width: 480px) {
   .hide-xs {
     display: none;
   }
+  .topbar {
+    padding: 6px 8px;
+  }
+  .topbar-inner {
+    gap: 6px;
+  }
+  .topbar-left {
+    gap: 5px;
+  }
+  .topbar-actions {
+    gap: 2px;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
   .topbar-title {
-    font-size: 1.05rem;
+    font-size: 1.04rem;
+  }
+  .move-counter {
+    font-size: 0.88rem;
+    margin-left: 2px;
   }
   .pack-title {
     font-size: 1.02rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar-left {
+    gap: 4px;
+  }
+  .topbar-actions {
+    gap: 1px;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .topbar-title {
+    font-size: 0.98rem;
+  }
+  .move-counter {
+    font-size: 0.82rem;
   }
 }
 
@@ -1117,6 +1166,19 @@ a {
 .help-rules {
   white-space: pre-line;
   font-weight: 500;
+}
+
+.help-quick-toggles {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.help-toggle-btn {
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 0.88rem;
 }
 
 .help-shortcuts {

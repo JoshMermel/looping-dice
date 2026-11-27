@@ -15,10 +15,13 @@ import { generateSeed } from '../engine/infinity/prng';
 import { Bounds } from '../engine/types';
 import { navigate } from '../router';
 import {
+  isSoundEnabled,
+  onSoundChange,
   playBlockedSound,
   playMoveSound,
   playUndoSound,
   playWinSound,
+  toggleSound,
 } from '../sound';
 import {
   getAllHighscores,
@@ -31,7 +34,7 @@ import {
   setHighscore,
   setSidebarOpen,
 } from '../storage';
-import { getResolvedTheme } from '../theme';
+import { cycleTheme, getResolvedTheme, onThemeChange } from '../theme';
 import {
   computeBoardBounds,
   renderBoard,
@@ -433,6 +436,43 @@ export function mountGameplayView(
       bodyNodes.push(el('p', { className: 'help-stars-msg' }, starMsg));
     }
 
+    const modalSoundBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-secondary help-toggle-btn',
+      onClick: () => toggleSound(),
+    });
+    const syncModalSound = (on: boolean) => {
+      modalSoundBtn.replaceChildren(
+        svgIcon(on ? UI_ICONS.soundOn : UI_ICONS.soundOff, 18),
+        el('span', null, on ? 'Sound: On' : 'Sound: Off'),
+      );
+    };
+    syncModalSound(isSoundEnabled());
+    const unsubModalSound = onSoundChange(syncModalSound);
+
+    const modalThemeBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-secondary help-toggle-btn',
+      onClick: () => cycleTheme(),
+    });
+    const syncModalTheme = (resolved: ThemeMode) => {
+      modalThemeBtn.replaceChildren(
+        svgIcon(resolved === 'dark' ? UI_ICONS.sun : UI_ICONS.moon, 18),
+        el('span', null, resolved === 'dark' ? 'Theme: Dark' : 'Theme: Light'),
+      );
+    };
+    syncModalTheme(currentTheme);
+    const unsubModalTheme = onThemeChange(syncModalTheme);
+
+    bodyNodes.push(
+      el(
+        'div',
+        { className: 'help-quick-toggles desktop-hide' },
+        modalSoundBtn,
+        modalThemeBtn,
+      ),
+    );
+
     bodyNodes.push(
       el(
         'p',
@@ -444,6 +484,10 @@ export function mountGameplayView(
     const close = showModal({
       title: isInfinity ? 'About Level (∞)' : `About Level #${params.displayId}`,
       body: bodyNodes,
+      onClose: () => {
+        unsubModalSound();
+        unsubModalTheme();
+      },
       actions: [
         {
           label: 'Copy Moves',
@@ -584,7 +628,7 @@ export function mountGameplayView(
     'button',
     {
       type: 'button',
-      className: 'icon-btn hide-xs',
+      className: 'icon-btn desktop-only',
       title: 'Copy Moves to Clipboard',
       'aria-label': 'Copy Moves',
       onClick: copyMoves,
@@ -596,7 +640,7 @@ export function mountGameplayView(
     'button',
     {
       type: 'button',
-      className: 'icon-btn hide-xs',
+      className: 'icon-btn desktop-only',
       title: 'Copy Link to Level',
       'aria-label': 'Share Level Link',
       onClick: copyLink,
@@ -605,11 +649,13 @@ export function mountGameplayView(
   );
 
   const { button: soundBtn, cleanup: unsubSound } = createSoundToggleButton();
+  soundBtn.classList.add('desktop-only');
   const { button: themeBtn, cleanup: unsubTheme } = createThemeToggleButton((resolved) => {
     currentTheme = resolved;
     updateTutorialAndMeta();
     requestDraw();
   });
+  themeBtn.classList.add('desktop-only');
 
   const subtitleText = isInfinity ? 'Infinity' : (params.packTitle ?? '');
 
