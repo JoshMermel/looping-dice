@@ -297,40 +297,14 @@ export function mountGameplayView(
     }
   };
 
-  const openWinModal = (numMoves: number) => {
-    const fourStar = params.fourStar ?? 1_000_000;
-    const threeStar = params.threeStar ?? 1_000_000;
-    const twoStar = params.twoStar ?? 1_000_000;
+  interface WinSummaryState {
+    scoreSummary: string;
+    earnedStars: number;
+    nextTargetText: string;
+  }
+  let lastWinState: WinSummaryState | null = null;
 
-    const oldHighscore = getHighscore(params.id);
-    let scoreSummary: string;
-    if (oldHighscore === null || oldHighscore > numMoves) {
-      setHighscore(params.id, numMoves);
-      scoreSummary = `You won in ${pluralizedMoves(numMoves)} — a new personal best!`;
-    } else if (oldHighscore === numMoves) {
-      scoreSummary = `You won in ${pluralizedMoves(numMoves)} — that ties your personal best.`;
-    } else {
-      scoreSummary = `You won in ${pluralizedMoves(numMoves)} — your personal best is ${pluralizedMoves(oldHighscore)}.`;
-    }
-    updateEarnedStatusDisplay();
-    renderPackRail();
-
-    const earnedStars = computeStars(numMoves, fourStar, threeStar, twoStar);
-    const bestEver = oldHighscore === null ? numMoves : Math.min(oldHighscore, numMoves);
-
-    let nextTargetText: string;
-    if (bestEver <= fourStar) {
-      nextTargetText = isInfinity
-        ? 'Nice solve!'
-        : "You've earned all possible stars!";
-    } else if (bestEver <= threeStar) {
-      nextTargetText = `Win in ${pluralizedMoves(fourStar)} for a perfect score.`;
-    } else if (bestEver <= twoStar) {
-      nextTargetText = `Win in ${pluralizedMoves(threeStar)} to earn three stars.`;
-    } else {
-      nextTargetText = `Win in ${pluralizedMoves(twoStar)} to earn two stars.`;
-    }
-
+  const showWinModal = (state: WinSummaryState) => {
     const actions: ModalAction[] = [
       {
         label: 'Menu',
@@ -383,12 +357,50 @@ export function mountGameplayView(
     const close = showModal({
       title: isInfinity ? 'Solved!' : `Level #${params.displayId} Complete!`,
       body: [
-        el('div', { className: 'win-stars' }, starString(earnedStars)),
-        el('p', { className: 'win-summary' }, scoreSummary),
-        el('p', { className: 'win-next-target' }, nextTargetText),
+        el('div', { className: 'win-stars' }, starString(state.earnedStars)),
+        el('p', { className: 'win-summary' }, state.scoreSummary),
+        el('p', { className: 'win-next-target' }, state.nextTargetText),
       ],
       actions,
     });
+  };
+
+  const openWinModal = (numMoves: number) => {
+    const fourStar = params.fourStar ?? 1_000_000;
+    const threeStar = params.threeStar ?? 1_000_000;
+    const twoStar = params.twoStar ?? 1_000_000;
+
+    const oldHighscore = getHighscore(params.id);
+    let scoreSummary: string;
+    if (oldHighscore === null || oldHighscore > numMoves) {
+      setHighscore(params.id, numMoves);
+      scoreSummary = `You won in ${pluralizedMoves(numMoves)} — a new personal best!`;
+    } else if (oldHighscore === numMoves) {
+      scoreSummary = `You won in ${pluralizedMoves(numMoves)} — that ties your personal best.`;
+    } else {
+      scoreSummary = `You won in ${pluralizedMoves(numMoves)} — your personal best is ${pluralizedMoves(oldHighscore)}.`;
+    }
+    updateEarnedStatusDisplay();
+    renderPackRail();
+
+    const earnedStars = computeStars(numMoves, fourStar, threeStar, twoStar);
+    const bestEver = oldHighscore === null ? numMoves : Math.min(oldHighscore, numMoves);
+
+    let nextTargetText: string;
+    if (bestEver <= fourStar) {
+      nextTargetText = isInfinity
+        ? 'Nice solve!'
+        : "You've earned all possible stars!";
+    } else if (bestEver <= threeStar) {
+      nextTargetText = `Win in ${pluralizedMoves(fourStar)} for a perfect score.`;
+    } else if (bestEver <= twoStar) {
+      nextTargetText = `Win in ${pluralizedMoves(threeStar)} to earn three stars.`;
+    } else {
+      nextTargetText = `Win in ${pluralizedMoves(twoStar)} to earn two stars.`;
+    }
+
+    lastWinState = { scoreSummary, earnedStars, nextTargetText };
+    showWinModal(lastWinState);
   };
 
   const openHelpModal = () => {
@@ -757,7 +769,61 @@ export function mountGameplayView(
     className: 'board-canvas',
     'aria-label': 'Looping Dice puzzle board',
   });
-  const boardContainer = el('div', { className: 'board-stage' }, boardCanvas);
+
+  // Persistent bar shown while the puzzle is solved so dismissing the win modal never strands the player.
+  const solvedBarPrimaryAction = params.next
+    ? el(
+        'button',
+        {
+          type: 'button',
+          className: 'btn btn-primary solved-bar-btn',
+          onClick: () => navigate({ view: 'level', id: params.next! }),
+        },
+        'Next Level',
+      )
+    : options.onNewRandomLevel
+      ? el(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-primary solved-bar-btn',
+            onClick: () => options.onNewRandomLevel!(),
+          },
+          'New Random',
+        )
+      : el(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-primary solved-bar-btn',
+            onClick: () => options.backRoute(),
+          },
+          'Menu',
+        );
+
+  const solvedBar = el(
+    'div',
+    {
+      className: 'solved-bar',
+      role: 'region',
+      'aria-label': 'Level solved actions',
+    },
+    el(
+      'button',
+      {
+        type: 'button',
+        className: 'btn btn-secondary solved-bar-btn',
+        onClick: () => {
+          if (lastWinState) showWinModal(lastWinState);
+        },
+      },
+      'Results',
+    ),
+    solvedBarPrimaryAction,
+  );
+  solvedBar.hidden = true;
+
+  const boardContainer = el('div', { className: 'board-stage' }, boardCanvas, solvedBar);
 
   // DOM order: mobile portrait stacks rightHudPanel above boardContainer;
   // desktop CSS orders [packRailEl (left), boardContainer (center hero), rightHudPanel (right)]!
@@ -802,14 +868,13 @@ export function mountGameplayView(
     const desktop = isDesktopLandscape();
     const maxCell = desktop ? 168 : Infinity;
     const margin = desktop ? 18 : 6;
-    boardBounds = computeBoardBounds(
-      boardCssW,
-      boardCssH,
-      params.numRows,
-      params.numCols,
-      margin,
-      maxCell,
-    );
+    const fitBoard = (height: number) =>
+      computeBoardBounds(boardCssW, height, params.numRows, params.numCols, margin, maxCell);
+    boardBounds = fitBoard(boardCssH);
+    // Keep the dice clear of the solved bar, moving or shrinking the board only if they would overlap.
+    if (!solvedBar.hidden && boardBounds.bottom > solvedBar.offsetTop - margin) {
+      boardBounds = fitBoard(solvedBar.offsetTop);
+    }
     const cellSize = (boardBounds.right - boardBounds.left) / params.numCols;
     const padding = Math.max(2, Math.min(7, cellSize * 0.055));
     renderBoard(ctx, session.getDisplayBoard(), boardBounds, padding, currentTheme);
@@ -849,6 +914,14 @@ export function mountGameplayView(
     hudUndoBtn.disabled = !canUndo;
     hudRedoBtn.disabled = !canRedo;
     hudResetBtn.disabled = !canReset;
+
+    if (!session.complete) {
+      lastWinState = null;
+    }
+    if (solvedBar.hidden === session.complete) {
+      solvedBar.hidden = !session.complete;
+      drawBoard(); // the board makes room for the bar, and takes it back
+    }
   };
 
   const updateTutorialAndMeta = () => {
@@ -877,6 +950,7 @@ export function mountGameplayView(
       persist();
       playWinSound();
       openWinModal(moves);
+      updateToolbarState();
     },
   });
 

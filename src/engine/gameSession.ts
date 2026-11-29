@@ -160,13 +160,12 @@ export class GameSession {
     this.previewCache = null;
 
     if (isLegalMove(move)) {
-      const wasSolved = this.isSolved();
       move.animateProgress(1.0, this.future);
       move.finalize(this.future);
       this.undoStack.push(move);
       this.redoStack = [];
       this.numMoves += 1;
-      if (wasSolved) {
+      if (!this.isSolved()) {
         this.complete = false;
       }
       this.callbacks.onMove?.('move');
@@ -180,7 +179,6 @@ export class GameSession {
     const top = this.undoStack.pop();
     if (!top) return;
 
-    const wasSolved = this.isSolved();
     const inv = top.inverse();
     this.resetPreview();
     inv.animateProgress(1.0, this.future);
@@ -188,7 +186,7 @@ export class GameSession {
     this.moveQueue.addMove(inv, now);
     this.redoStack.push(top);
     this.numMoves = Math.max(0, this.numMoves - 1);
-    if (wasSolved) {
+    if (!this.isSolved()) {
       this.complete = false;
     }
     this.callbacks.onMove?.('undo');
@@ -199,14 +197,13 @@ export class GameSession {
     const redone = this.redoStack.pop();
     if (!redone) return;
 
-    const wasSolved = this.isSolved();
     this.resetPreview();
     redone.animateProgress(1.0, this.future);
     redone.finalize(this.future);
     this.moveQueue.addMove(redone, now);
     this.undoStack.push(redone);
     this.numMoves += 1;
-    if (wasSolved) {
+    if (!this.isSolved()) {
       this.complete = false;
     }
     this.callbacks.onMove?.('redo');

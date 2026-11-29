@@ -117,7 +117,7 @@ export function getTutorialText(
   const fixedColor = theme === 'dark' ? 'white' : 'black';
   const map: Record<string, string> = {
     vertical_swipe_helptext:
-      'Swipe vertically to match the pattern in the top left',
+      'Swipe vertically to match the Goal pattern',
     horizontal_swipe_helptext: 'Swipe horizontally to rearrange a row',
     three_dots_helptext:
       'Use the toolbar buttons to view level stats, reset, copy your solution, or share a link',

@@ -386,11 +386,7 @@ function generateBandagedGoal(
   return board;
 }
 
-function randomLegalMove(
-  board: GameBoard,
-  factory: MoveFactory,
-  rng: Rng,
-): LegalMove | null {
+function uniqueLegalMoves(board: GameBoard, factory: MoveFactory): LegalMove[] {
   const candidates: Move[] = [];
   for (let r = 0; r < board.numRows; r++) {
     candidates.push(factory.makeMove(Axis.HORIZONTAL, Direction.FORWARD, r, board));
@@ -407,7 +403,27 @@ function randomLegalMove(
       uniqueLegal.set(m.toString(), m);
     }
   }
-  const legalList = [...uniqueLegal.values()];
+  return [...uniqueLegal.values()];
+}
+
+export function effectiveLegalMoves(
+  board: GameBoard,
+  factory: MoveFactory,
+): LegalMove[] {
+  return uniqueLegalMoves(board, factory).filter((m) => {
+    const next = board.copy();
+    m.animateProgress(1.0, next);
+    m.finalize(next);
+    return !next.equals(board);
+  });
+}
+
+function randomLegalMove(
+  board: GameBoard,
+  factory: MoveFactory,
+  rng: Rng,
+): LegalMove | null {
+  const legalList = uniqueLegalMoves(board, factory);
   if (legalList.length === 0) return null;
   return legalList[randInt(0, legalList.length, rng)];
 }
@@ -422,6 +438,9 @@ export function scrambleBoard(
 ): string[] {
   const board = GameBoard.fromStrings(numRows, numCols, solved);
   const solvedBoard = GameBoard.fromStrings(numRows, numCols, solved);
+  if (effectiveLegalMoves(solvedBoard, factory).length === 0) {
+    return board.toArray();
+  }
   for (let i = 0; i < steps; i++) {
     const move = randomLegalMove(board, factory, rng);
     if (!move) break;
@@ -429,11 +448,14 @@ export function scrambleBoard(
     move.finalize(board);
   }
   // Avoid dealing an already-solved puzzle on small boards (e.g. 2x2 bicolor).
-  for (let retries = 0; retries < 20 && board.equals(solvedBoard); retries++) {
-    const move = randomLegalMove(board, factory, rng);
-    if (!move) break;
-    move.animateProgress(1.0, board);
-    move.finalize(board);
+  // Filter to moves that change the board so no-op moves can't leave it solved.
+  if (board.equals(solvedBoard)) {
+    const effective = effectiveLegalMoves(board, factory);
+    if (effective.length > 0) {
+      const move = effective[randInt(0, effective.length, rng)];
+      move.animateProgress(1.0, board);
+      move.finalize(board);
+    }
   }
   return board.toArray();
 }
@@ -441,6 +463,70 @@ export function scrambleBoard(
 export function infinityLevelId(options: RandomLevelParams, seed?: string): string {
   const base = `∞${serializeRandomLevelParams(options)}`;
   return seed ? `${base}@${seed}` : base;
+}
+
+function generateGoalForOptions(options: RandomLevelParams, rng: Rng): string[] {
+  const density = options.density ?? Density.COMMON;
+  switch (options.rowMode) {
+    case Mode.ENABLER:
+      return generateEnablerGoal(
+        options.numRows,
+        options.numCols,
+        options.colorScheme,
+        density,
+        rng,
+      );
+    case Mode.DYNAMIC:
+      return generateDynamicBlockingGoal(
+        options.numRows,
+        options.numCols,
+        options.colorScheme,
+        density,
+        rng,
+      );
+    case Mode.STATIC:
+      return generateStaticCellGoal(
+        options.numRows,
+        options.numCols,
+        options.colorScheme,
+        options.rowDepth ?? 1,
+        options.colDepth ?? 1,
+        options.blockedRows ?? 1,
+        options.blockedCols ?? 1,
+        rng,
+      );
+    case Mode.ARROWS:
+      return generateArrowsGoal(
+        options.numRows,
+        options.numCols,
+        options.colorScheme,
+        density,
+        rng,
+      );
+    case Mode.LIGHTNING:
+      return generateLightningGoal(
+        options.numRows,
+        options.numCols,
+        options.colorScheme,
+        density,
+        rng,
+      );
+    case Mode.BANDAGED:
+      return generateBandagedGoal(
+        options.numRows,
+        options.numCols,
+        options.colorScheme,
+        density,
+        rng,
+      );
+    default:
+      return generateBasicGoal(
+        options.numRows,
+        options.numCols,
+        options.colorScheme,
+        rng,
+      ).map(String);
+  }
 }
 
 export function generateRandomLevel(
@@ -483,77 +569,21 @@ export function generateRandomLevel(
     };
   }
 
-  let goal: string[];
-  const density = options.density ?? Density.COMMON;
-  switch (options.rowMode) {
-    case Mode.ENABLER:
-      goal = generateEnablerGoal(
-        options.numRows,
-        options.numCols,
-        options.colorScheme,
-        density,
-        rng,
-      );
-      break;
-    case Mode.DYNAMIC:
-      goal = generateDynamicBlockingGoal(
-        options.numRows,
-        options.numCols,
-        options.colorScheme,
-        density,
-        rng,
-      );
-      break;
-    case Mode.STATIC:
-      goal = generateStaticCellGoal(
-        options.numRows,
-        options.numCols,
-        options.colorScheme,
-        options.rowDepth ?? 1,
-        options.colDepth ?? 1,
-        options.blockedRows ?? 1,
-        options.blockedCols ?? 1,
-        rng,
-      );
-      break;
-    case Mode.ARROWS:
-      goal = generateArrowsGoal(
-        options.numRows,
-        options.numCols,
-        options.colorScheme,
-        density,
-        rng,
-      );
-      break;
-    case Mode.LIGHTNING:
-      goal = generateLightningGoal(
-        options.numRows,
-        options.numCols,
-        options.colorScheme,
-        density,
-        rng,
-      );
-      break;
-    case Mode.BANDAGED:
-      goal = generateBandagedGoal(
-        options.numRows,
-        options.numCols,
-        options.colorScheme,
-        density,
-        rng,
-      );
-      break;
-    default:
-      goal = generateBasicGoal(
-        options.numRows,
-        options.numCols,
-        options.colorScheme,
-        rng,
-      ).map(String);
-      break;
-  }
+  let goal = generateGoalForOptions(options, rng);
+  let initial = scrambleBoard(goal, factory, options.numRows, options.numCols, 2001, rng);
 
-  const initial = scrambleBoard(goal, factory, options.numRows, options.numCols, 2001, rng);
+  // If the generated goal had no moves that change the board (e.g. 2x2 Lightning/Arrows),
+  // deterministically derive a retry seed so other seeds keep producing identical boards.
+  for (let attempt = 1; attempt <= 64; attempt++) {
+    const initialBoard = GameBoard.fromStrings(options.numRows, options.numCols, initial);
+    const goalBoard = GameBoard.fromStrings(options.numRows, options.numCols, goal);
+    if (!initialBoard.equals(goalBoard) && effectiveLegalMoves(initialBoard, factory).length > 0) {
+      break;
+    }
+    const retryRng = createRng(`${effectiveSeed}#retry${attempt}`);
+    goal = generateGoalForOptions(options, retryRng);
+    initial = scrambleBoard(goal, factory, options.numRows, options.numCols, 2001, retryRng);
+  }
 
   return {
     id,

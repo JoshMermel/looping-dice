@@ -4,6 +4,7 @@ import { campaign, getLevelData } from '../../data/campaign';
 import { GameBoard } from '../board';
 import { GameSession } from '../gameSession';
 import { makeMoveFactory } from '../moveFactory';
+import { isLegalMove } from '../moves';
 import { Axis, Direction, sameElements } from '../types';
 
 describe('bundled campaign data & GameSession', () => {
@@ -192,6 +193,165 @@ describe('bundled campaign data & GameSession', () => {
       }
       expect(session.numMoves, `${id} move count`).toBe(moves.length);
       expect(session.isSolved(), `${id} should be solved`).toBe(true);
+    }
+  });
+
+  it('does not re-trigger onWin when making a no-op move on an already-solved board', () => {
+    let winCount = 0;
+    const session = new GameSession(
+      {
+        id: 'noop_win_test',
+        displayId: 'N1',
+        numRows: 2,
+        numCols: 2,
+        moveFactory: makeMoveFactory('BASIC|BASIC|NONE'),
+        initial: ['0', '1', '1', '0'],
+        goal: ['0', '0', '1', '1'],
+        tutorialText: '',
+      },
+      {
+        onWin: () => {
+          winCount += 1;
+        },
+      },
+    );
+
+    // Solve in 1 move (col 1 forward -> ['0', '0', '1', '1'])
+    session.enqueueMove(Axis.VERTICAL, Direction.FORWARD, 1, 0);
+    session.update(300);
+    expect(winCount).toBe(1);
+    expect(session.complete).toBe(true);
+
+    // Sliding row 0 (both cells '0') is a no-op that keeps the board solved
+    session.enqueueMove(Axis.HORIZONTAL, Direction.FORWARD, 0, 400);
+    session.update(700);
+    expect(winCount).toBe(1);
+    expect(session.complete).toBe(true);
+
+    // Moving away from solved clears complete so re-solving triggers onWin again
+    session.enqueueMove(Axis.VERTICAL, Direction.BACKWARD, 1, 800);
+    session.update(1100);
+    expect(session.complete).toBe(false);
+    session.enqueueMove(Axis.VERTICAL, Direction.FORWARD, 1, 1200);
+    session.update(1500);
+    expect(winCount).toBe(2);
+  });
+
+  it('verifies #LS2 and other small campaign levels are solvable within their 4-star threshold', () => {
+    const findShortestWithin = (
+      numRows: number,
+      numCols: number,
+      spec: string,
+      initial: readonly string[],
+      goal: readonly string[],
+      maxDepth: number,
+      maxStates = 12_000,
+    ): number | null => {
+      const factory = makeMoveFactory(spec);
+      const startKey = initial.join(',');
+      const goalKey = goal.join(',');
+      if (startKey === goalKey) return 0;
+
+      const expand = (key: string): string[] => {
+        const board = GameBoard.fromStrings(numRows, numCols, key.split(','));
+        const seen = new Set<string>();
+        for (let r = 0; r < numRows; r++) {
+          for (const dir of [Direction.FORWARD, Direction.BACKWARD]) {
+            const m = factory.makeMove(Axis.HORIZONTAL, dir, r, board);
+            if (isLegalMove(m)) {
+              const next = board.copy();
+              m.animateProgress(1.0, next);
+              m.finalize(next);
+              seen.add(next.toArray().join(','));
+            }
+          }
+        }
+        for (let c = 0; c < numCols; c++) {
+          for (const dir of [Direction.FORWARD, Direction.BACKWARD]) {
+            const m = factory.makeMove(Axis.VERTICAL, dir, c, board);
+            if (isLegalMove(m)) {
+              const next = board.copy();
+              m.animateProgress(1.0, next);
+              m.finalize(next);
+              seen.add(next.toArray().join(','));
+            }
+          }
+        }
+        return [...seen];
+      };
+
+      const distF = new Map<string, number>([[startKey, 0]]);
+      const distB = new Map<string, number>([[goalKey, 0]]);
+      let frontF = [startKey];
+      let frontB = [goalKey];
+      let depthF = 0;
+      let depthB = 0;
+
+      while (frontF.length > 0 && frontB.length > 0 && depthF + depthB < maxDepth) {
+        if (distF.size + distB.size > maxStates) return null;
+        if (frontF.length <= frontB.length) {
+          const nextFront: string[] = [];
+          depthF += 1;
+          for (const k of frontF) {
+            for (const n of expand(k)) {
+              if (distB.has(n)) return depthF + distB.get(n)!;
+              if (!distF.has(n)) {
+                distF.set(n, depthF);
+                nextFront.push(n);
+              }
+            }
+          }
+          frontF = nextFront;
+        } else {
+          const nextFront: string[] = [];
+          depthB += 1;
+          for (const k of frontB) {
+            for (const n of expand(k)) {
+              if (distF.has(n)) return depthB + distF.get(n)!;
+              if (!distB.has(n)) {
+                distB.set(n, depthB);
+                nextFront.push(n);
+              }
+            }
+          }
+          frontB = nextFront;
+        }
+      }
+      return -1;
+    };
+
+    // Explicitly verify #LS2 (h_ls_upside_down_burger) has shortest solution 11 and 4-star >= 11
+    const ls2 = getLevelData('h_ls_upside_down_burger');
+    expect(ls2).not.toBeNull();
+    const ls2Shortest = findShortestWithin(
+      ls2!.numRows,
+      ls2!.numCols,
+      ls2!.moveFactorySpec,
+      ls2!.initial,
+      ls2!.goal,
+      ls2!.fourStar,
+      50_000,
+    );
+    expect(ls2Shortest).toBe(11);
+    expect(ls2!.fourStar).toBe(11);
+
+    // Also check all small campaign levels (<= 12 cells and 4-star <= 12)
+    for (const level of Object.values(campaign.levels)) {
+      if (level.numRows * level.numCols > 12 || level.fourStar > 12) continue;
+      const shortest = findShortestWithin(
+        level.numRows,
+        level.numCols,
+        level.moveFactorySpec,
+        level.initial,
+        level.goal,
+        level.fourStar,
+      );
+      if (shortest !== null) {
+        expect(shortest, `${level.id} (#${level.displayId}) 4-star=${level.fourStar}`).toBeGreaterThan(0);
+        expect(shortest, `${level.id} (#${level.displayId}) 4-star=${level.fourStar}`).toBeLessThanOrEqual(
+          level.fourStar,
+        );
+      }
     }
   });
 });

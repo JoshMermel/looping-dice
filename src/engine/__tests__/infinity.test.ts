@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { generateRandomLevel, partitionAxis } from '../infinity/generator';
+import { GameBoard } from '../board';
+import {
+  effectiveLegalMoves,
+  generateRandomLevel,
+  partitionAxis,
+} from '../infinity/generator';
 import {
   ALL_COLOR_SCHEMES,
   ALL_DENSITIES,
@@ -84,6 +89,48 @@ describe('Infinity mode generator', () => {
       expect(a.initial).toEqual(b.initial);
       expect(a.id).toBe(b.id);
       expect(a.id).not.toBe(c.id);
+    }
+  });
+
+  it('never starts solved and always has an effective legal move on small Lightning/Arrows boards', () => {
+    // Exact repro from code review: 2x2 BICOLOR LIGHTNING RARE seed s1031
+    const reproParams = parseRandomLevelParams(
+      '2,2,BICOLOR,LIGHTNING,null,null,null,RARE,null,null',
+    );
+    expect(reproParams).not.toBeNull();
+    const reproA = generateRandomLevel(reproParams!, 's1031');
+    const reproB = generateRandomLevel(reproParams!, 's1031');
+    expect(reproA.initial).toEqual(reproB.initial);
+    expect(reproA.goal).toEqual(reproB.goal);
+    expect(reproA.initial).not.toEqual(reproA.goal);
+    const reproInitialBoard = GameBoard.fromStrings(2, 2, reproA.initial);
+    expect(effectiveLegalMoves(reproInitialBoard, reproA.moveFactory).length).toBeGreaterThan(0);
+
+    // Sweep 2x2 Lightning and Arrows across all densities and schemes
+    for (const mode of [Mode.LIGHTNING, Mode.ARROWS]) {
+      for (const scheme of ALL_COLOR_SCHEMES) {
+        for (const density of ALL_DENSITIES) {
+          const params: RandomLevelParams = {
+            numRows: 2,
+            numCols: 2,
+            colorScheme: scheme,
+            rowMode: mode,
+            colMode: null,
+            rowDepth: null,
+            colDepth: null,
+            density,
+            blockedRows: null,
+            blockedCols: null,
+          };
+          for (let i = 0; i < 15; i++) {
+            const level = generateRandomLevel(params, `small_${mode}_${scheme}_${density}_${i}`);
+            const initBoard = GameBoard.fromStrings(2, 2, level.initial);
+            const goalBoard = GameBoard.fromStrings(2, 2, level.goal);
+            expect(initBoard.equals(goalBoard)).toBe(false);
+            expect(effectiveLegalMoves(initBoard, level.moveFactory).length).toBeGreaterThan(0);
+          }
+        }
+      }
     }
   });
 });

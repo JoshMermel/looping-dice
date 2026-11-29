@@ -522,6 +522,34 @@ a {
   cursor: grabbing;
 }
 
+.solved-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  max-width: calc(100% - 16px);
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+
+.solved-bar[hidden] {
+  display: none;
+}
+
+.solved-bar-btn {
+  padding: 7px 14px;
+  font-size: 0.88rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 /* Desktop Right HUD Components */
 .hud-stats {
   flex-direction: column;
