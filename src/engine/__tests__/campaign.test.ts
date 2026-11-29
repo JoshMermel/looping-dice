@@ -1,3 +1,4 @@
+import generatedDrafts from '../../data/experimentalDrafts.json';
 import { describe, expect, it } from 'vitest';
 import { campaign, getLevelData } from '../../data/campaign';
 import { GameBoard } from '../board';
@@ -6,10 +7,10 @@ import { makeMoveFactory } from '../moveFactory';
 import { Axis, Direction, sameElements } from '../types';
 
 describe('bundled campaign data & GameSession', () => {
-  it('contains all 33 packs (31 original + 2 experimental) and 463 levels with valid specs', () => {
+  it('contains all 33 packs (31 original + 2 experimental) and 628 levels with valid specs', () => {
     expect(campaign.packs.length).toBe(33);
     const allIds = Object.keys(campaign.levels);
-    expect(allIds.length).toBe(463);
+    expect(allIds.length).toBe(628);
 
     for (const id of allIds) {
       const level = campaign.levels[id];
@@ -111,7 +112,7 @@ describe('bundled campaign data & GameSession', () => {
     expect(session.getDisplayBoard()).toBe(session.board);
   });
 
-  it('solves all 40 experimental Heavy & Mirror draft puzzles cleanly via GameSession', () => {
+  it('solves all experimental Heavy & Mirror draft puzzles cleanly via GameSession', () => {
     const solutions: Record<string, string[]> = {
       exp_heavy_1: ['R0', "C1'", "R0'", "R1'"],
       exp_heavy_triple_stripe: ['C0', "C2'", 'R2', "R0'"],
@@ -154,6 +155,12 @@ describe('bundled campaign data & GameSession', () => {
       exp_mirror_stratego: ['C0', 'C2', "R0'", 'R3', "C2'", "R0'", "C0'", 'R3', 'R1', "R0'"],
       exp_mirror_pip_grid: ["R1'", "C1'", "R1'", "C1'", 'C2', 'R0', 'C0', 'R2', "R1'", 'R0'],
     };
+
+    // Generated drafts carry their solver solution with them
+    for (const d of generatedDrafts) {
+      solutions[d.id] = d.moves;
+      expect(d.moves.length, `${d.id} stored optimum`).toBe(d.opt);
+    }
 
     // Ensure every experimental level in both packs is covered
     const expPacks = campaign.packs.filter((p) => p.slug.startsWith('exp_'));

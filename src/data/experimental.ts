@@ -1,4 +1,5 @@
 import { LevelData, PackData } from './campaign';
+import generatedDrafts from './experimentalDrafts.json';
 
 interface DraftLevelSpec {
   id: string;
@@ -9,6 +10,30 @@ interface DraftLevelSpec {
   initial: string[];
   goal: string[];
   tutorialText?: string;
+  /** Colour pattern the level varies. Hand-written drafts take it from their id. */
+  theme?: string;
+}
+
+/**
+ * Pinned intro levels come first. The rest are grouped by pattern: patterns are ordered by
+ * their average optimal length, and the levels inside a pattern by their own length.
+ */
+export function orderDrafts<T extends { id: string; opt: number; theme?: string }>(
+  specs: T[],
+  pinned: string[],
+): T[] {
+  const intros = pinned.map((id) => specs.find((s) => s.id === id)!);
+  const groups = new Map<string, T[]>();
+  for (const s of specs) {
+    if (pinned.includes(s.id)) continue;
+    const theme = s.theme ?? s.id.replace(/^exp_(heavy|mirror)_/, '');
+    groups.set(theme, [...(groups.get(theme) ?? []), s]);
+  }
+  const mean = (list: T[]) => list.reduce((sum, s) => sum + s.opt, 0) / list.length;
+  const ordered = [...groups.entries()]
+    .sort(([a, x], [b, y]) => mean(x) - mean(y) || a.localeCompare(b))
+    .flatMap(([, list]) => list.sort((a, b) => a.opt - b.opt || a.id.localeCompare(b.id)));
+  return [...intros, ...ordered];
 }
 
 function buildExperimentalPack(
@@ -553,8 +578,23 @@ export function getExperimentalContent(): {
   packs: PackData[];
   levels: Record<string, LevelData>;
 } {
-  const heavy = buildExperimentalPack('exp_heavy', 'Heavy (Experimental)', 'H', HEAVY_SPECS);
-  const mirror = buildExperimentalPack('exp_mirror', 'Mirror (Experimental)', 'M', MIRROR_SPECS);
+  // experimentalDrafts.json holds generated variations, scored with the C++ mitm solver
+  const withDrafts = (handWritten: DraftLevelSpec[], prefix: string) => [
+    ...handWritten,
+    ...generatedDrafts.filter((d) => d.id.startsWith(prefix)),
+  ];
+  const heavy = buildExperimentalPack(
+    'exp_heavy',
+    'Heavy (Experimental)',
+    'H',
+    orderDrafts(withDrafts(HEAVY_SPECS, 'exp_heavy_'), ['exp_heavy_1', 'exp_heavy_2']),
+  );
+  const mirror = buildExperimentalPack(
+    'exp_mirror',
+    'Mirror (Experimental)',
+    'M',
+    orderDrafts(withDrafts(MIRROR_SPECS, 'exp_mirror_'), ['exp_mirror_1']),
+  );
   return {
     packs: [heavy.pack, mirror.pack],
     levels: { ...heavy.levels, ...mirror.levels },
