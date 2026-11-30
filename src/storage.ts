@@ -217,6 +217,25 @@ export function saveExpandedPacks(expanded: Set<string>): void {
   safeSetItem(EXPANDED_PACKS_KEY, JSON.stringify([...expanded]));
 }
 
+const HOME_SCROLL_KEY = 'loopingDice:homeScroll';
+
+// Kept per tab, so it survives a reload but a fresh visit starts at the top.
+export function getHomeScroll(): number {
+  try {
+    return Number(window.sessionStorage.getItem(HOME_SCROLL_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveHomeScroll(y: number): void {
+  try {
+    window.sessionStorage.setItem(HOME_SCROLL_KEY, String(y));
+  } catch {
+    // Ignore quota/private-mode errors gracefully
+  }
+}
+
 export function resetAllProgress(): void {
   safeRemoveItem(HIGHSCORES_KEY);
   safeRemoveItem(RECENT_INFINITY_KEY);

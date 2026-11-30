@@ -62,9 +62,35 @@ export function navigate(route: Route, replace = false): void {
     return;
   }
   if (replace) {
-    window.history.replaceState(null, '', target);
+    // The entry behind this one is unchanged, so keep what we know about it.
+    window.history.replaceState(window.history.state, '', target);
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   } else {
+    // Remember which screen this entry was opened from, for goBack() and returnTo().
+    const from = routeToHash(parseHash(window.location.hash));
     window.location.hash = target;
+    window.history.replaceState({ from }, '');
+  }
+}
+
+/**
+ * For the app's own back buttons: steps back to the screen this one was opened from, so the
+ * browser's Back never reopens a screen the player just left. A screen reached directly by
+ * its link has nothing of ours behind it, so it is swapped for `fallback`.
+ */
+export function goBack(fallback: Route): void {
+  if (window.history.state?.from) {
+    window.history.back();
+  } else {
+    navigate(fallback, true);
+  }
+}
+
+/** Like goBack, but for buttons that name their destination: always ends up on `route`. */
+export function returnTo(route: Route): void {
+  if (window.history.state?.from === routeToHash(route)) {
+    window.history.back();
+  } else {
+    navigate(route, true);
   }
 }

@@ -1,4 +1,4 @@
-import { navigate } from '../router';
+import { goBack } from '../router';
 import { UI_ICONS, createThemeToggleButton, el, svgIcon } from './dom';
 
 function externalLink(href: string, text: string): HTMLAnchorElement {
@@ -25,7 +25,7 @@ export function mountAboutView(root: HTMLElement): () => void {
             className: 'icon-btn',
             title: 'Back to Level Select',
             'aria-label': 'Back',
-            onClick: () => navigate({ view: 'home' }),
+            onClick: () => goBack({ view: 'home' }),
           },
           svgIcon(UI_ICONS.back),
         ),

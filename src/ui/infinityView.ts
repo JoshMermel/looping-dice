@@ -20,7 +20,7 @@ import {
   serializeRandomLevelParams,
 } from '../engine/infinity/params';
 import { generateSeed } from '../engine/infinity/prng';
-import { navigate } from '../router';
+import { goBack, navigate } from '../router';
 import {
   findResumableInfinitySeed,
   getRecentInfinityEntries,
@@ -114,7 +114,7 @@ export function mountInfinityView(root: HTMLElement): () => void {
             className: 'icon-btn',
             title: 'Back to Level Select',
             'aria-label': 'Back',
-            onClick: () => navigate({ view: 'home' }),
+            onClick: () => goBack({ view: 'home' }),
           },
           svgIcon(UI_ICONS.back),
         ),

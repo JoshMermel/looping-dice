@@ -10,7 +10,7 @@ import {
 } from './engine/infinity/params';
 import { generateSeed } from './engine/infinity/prng';
 import { makeMoveFactory } from './engine/moveFactory';
-import { navigate, parseHash, routeToHash } from './router';
+import { goBack, navigate, parseHash, routeToHash } from './router';
 import { loadSavedLevel, pushRecentInfinityEntry } from './storage';
 import { initTheme } from './theme';
 import { mountAboutView } from './ui/aboutView';
@@ -27,6 +27,7 @@ function renderRoute(): void {
   closeActiveModal();
   cleanupCurrentView?.();
   cleanupCurrentView = null;
+  window.scrollTo(0, 0);
 
   const route = parseHash(window.location.hash);
 
@@ -62,7 +63,7 @@ function renderRoute(): void {
           next: level.next,
         },
         loadSave: true,
-        backRoute: () => navigate({ view: 'home' }),
+        backRoute: () => goBack({ view: 'home' }),
       });
       break;
     }
@@ -88,7 +89,7 @@ function renderRoute(): void {
           encodedParams: route.encodedParams,
           seed,
         });
-        window.history.replaceState(null, '', seededHash);
+        window.history.replaceState(window.history.state, '', seededHash);
       }
 
       const encoded = serializeRandomLevelParams(parsed);
@@ -108,17 +109,17 @@ function renderRoute(): void {
         params: gameplayParams,
         seed,
         loadSave: Boolean(saved),
-        backRoute: () => navigate({ view: 'infinity' }),
+        backRoute: () => goBack({ view: 'infinity' }),
         onNewRandomLevel: () => {
           const nextParams = feelingLucky();
           const nextEncoded = serializeRandomLevelParams(nextParams);
           const nextSeed = generateSeed();
           pushRecentInfinityEntry(nextEncoded, nextSeed);
-          navigate({
-            view: 'infinity-play',
-            encodedParams: nextEncoded,
-            seed: nextSeed,
-          });
+          // Replaces this puzzle, so Back still leaves the puzzle screen.
+          navigate(
+            { view: 'infinity-play', encodedParams: nextEncoded, seed: nextSeed },
+            true,
+          );
         },
       });
       break;
@@ -132,5 +133,7 @@ function renderRoute(): void {
 }
 
 initTheme();
+// Views are rebuilt on every route change, so the browser's own scroll restoration can't work.
+window.history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', renderRoute);
 renderRoute();

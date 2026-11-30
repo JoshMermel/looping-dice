@@ -13,7 +13,7 @@ import {
 } from '../engine/infinity/params';
 import { generateSeed } from '../engine/infinity/prng';
 import { Bounds } from '../engine/types';
-import { navigate } from '../router';
+import { navigate, returnTo } from '../router';
 import {
   isSoundEnabled,
   onSoundChange,
@@ -137,7 +137,7 @@ export function mountGameplayView(
             className: 'rail-link-btn',
             onClick: () => {
               persist();
-              navigate({ view: 'infinity' });
+              returnTo({ view: 'infinity' });
             },
           },
           'Builder',
@@ -176,11 +176,10 @@ export function mountGameplayView(
                     persist();
                     const seed = entry.seed ?? generateSeed();
                     pushRecentInfinityEntry(entry.params, seed);
-                    navigate({
-                      view: 'infinity-play',
-                      encodedParams: entry.params,
-                      seed,
-                    });
+                    navigate(
+                      { view: 'infinity-play', encodedParams: entry.params, seed },
+                      true,
+                    );
                   },
                 },
                 entry.seed
@@ -227,7 +226,7 @@ export function mountGameplayView(
           className: 'rail-link-btn',
           onClick: () => {
             persist();
-            navigate({ view: 'home' });
+            returnTo({ view: 'home' });
           },
         },
         'All Packs',
@@ -253,7 +252,7 @@ export function mountGameplayView(
           onClick: () => {
             if (isActive) return;
             persist();
-            navigate({ view: 'level', id });
+            navigate({ view: 'level', id }, true);
           },
         },
         el('span', { className: 'rail-level-id' }, level.displayId),
@@ -339,7 +338,7 @@ export function mountGameplayView(
         variant: 'primary',
         onClick: () => {
           close();
-          navigate({ view: 'level', id: nextId });
+          navigate({ view: 'level', id: nextId }, true);
         },
       });
     } else if (options.onNewRandomLevel) {
@@ -777,7 +776,7 @@ export function mountGameplayView(
         {
           type: 'button',
           className: 'btn btn-primary solved-bar-btn',
-          onClick: () => navigate({ view: 'level', id: params.next! }),
+          onClick: () => navigate({ view: 'level', id: params.next! }, true),
         },
         'Next Level',
       )

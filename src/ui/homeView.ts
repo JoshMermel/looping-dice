@@ -6,9 +6,11 @@ import { navigate } from '../router';
 import {
   getAllHighscores,
   getExpandedPacks,
+  getHomeScroll,
   pushRecentInfinityEntry,
   resetAllProgress,
   saveExpandedPacks,
+  saveHomeScroll,
 } from '../storage';
 import {
   UI_ICONS,
@@ -258,8 +260,15 @@ export function mountHomeView(root: HTMLElement): () => void {
   const homeContent = el('main', { className: 'home-content' }, infinityBanner, packGrid);
   const shell = el('div', { className: 'page-shell' }, toolbar, homeContent);
   root.replaceChildren(shell);
+  // Land the player where they left the level list.
+  window.scrollTo(0, getHomeScroll());
+
+  const rememberScroll = () => saveHomeScroll(window.scrollY);
+  window.addEventListener('pagehide', rememberScroll);
 
   return () => {
+    rememberScroll();
+    window.removeEventListener('pagehide', rememberScroll);
     unsubSound();
     unsubTheme();
   };
