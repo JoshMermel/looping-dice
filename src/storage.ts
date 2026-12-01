@@ -2,6 +2,7 @@ import { ThemeMode } from './data/strings';
 import { SavedLevelState } from './engine/gameSession';
 
 const HIGHSCORES_KEY = 'loopingDice:highscores';
+const LEVEL_FINGERPRINTS_KEY = 'loopingDice:levelFingerprints';
 const SAVES_PREFIX = 'loopingDice:save:';
 const RECENT_INFINITY_KEY = 'loopingDice:recentInfinity';
 const THEME_KEY = 'loopingDice:theme';
@@ -100,6 +101,35 @@ export function saveLevel(levelId: string, state: SavedLevelState): void {
 
 export function deleteSavedLevel(levelId: string): void {
   safeRemoveItem(`${SAVES_PREFIX}${levelId}`);
+}
+
+function getLevelFingerprints(): Record<string, string> {
+  const raw = safeGetItem(LEVEL_FINGERPRINTS_KEY);
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Tracks each level's content/rules fingerprint so if a level (e.g. a draft) is revised,
+ * stale saves and best scores for the old version are cleared automatically.
+ */
+export function reconcileLevelFingerprint(levelId: string, fingerprint: string): boolean {
+  const map = getLevelFingerprints();
+  const prev = map[levelId];
+  if (prev === fingerprint) return false;
+  map[levelId] = fingerprint;
+  safeSetItem(LEVEL_FINGERPRINTS_KEY, JSON.stringify(map));
+  if (prev !== undefined) {
+    deleteSavedLevel(levelId);
+    clearHighscore(levelId);
+    return true;
+  }
+  return false;
 }
 
 export function getRecentInfinityEntries(): RecentInfinityEntry[] {
@@ -238,6 +268,7 @@ export function saveHomeScroll(y: number): void {
 
 export function resetAllProgress(): void {
   safeRemoveItem(HIGHSCORES_KEY);
+  safeRemoveItem(LEVEL_FINGERPRINTS_KEY);
   safeRemoveItem(RECENT_INFINITY_KEY);
   try {
     const keysToRemove: string[] = [];

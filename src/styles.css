@@ -498,6 +498,18 @@ a {
   font-size: 0.9rem;
 }
 
+.tutorial-rules {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-align: center;
+  width: 100%;
+  white-space: pre-line;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
 .board-stage {
   flex: 1;
   min-height: 0;
@@ -856,13 +868,23 @@ a {
 
   .tutorial-card {
     flex: 1 1 auto;
+    flex-direction: column;
+    gap: 10px;
     padding: 12px 2px 0;
     border: none;
     border-top: 1px solid var(--border);
     border-radius: 0;
     background: transparent;
-    align-items: flex-start;
+    align-items: stretch;
     overflow-y: auto;
+  }
+
+  .tutorial-rules.desktop-only {
+    display: block;
+  }
+
+  .tutorial-rules.desktop-only[hidden] {
+    display: none;
   }
 
   .tutorial-text {

@@ -202,7 +202,7 @@ export function mountHomeView(root: HTMLElement): () => void {
             {
               type: 'button',
               className: `level-btn ${isComplete ? 'is-complete' : 'is-incomplete'}${stars === 4 ? ' is-perfect' : ''}`,
-              onClick: () => navigate({ view: 'level', id }),
+              onClick: () => navigate({ view: 'level', id: level.displayId }),
             },
             el('span', { className: 'level-btn-id' }, level.displayId),
             el('span', { className: 'level-btn-stars' }, starString(stars)),

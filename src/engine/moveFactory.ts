@@ -51,6 +51,10 @@ export class MoveFactory {
     const validationRules = this.validator.helpText(theme);
     return validationRules ? `${moveEffects}\n${validationRules}` : moveEffects;
   }
+
+  ruleSignature(): string {
+    return `${this.rowEffect.effectKey}|${this.colEffect.effectKey}|${this.validator.validatorKey}`;
+  }
 }
 
 export function makeMoveFactory(spec: string): MoveFactory {

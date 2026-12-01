@@ -83,8 +83,22 @@ export const campaign: CampaignData = hydrateCampaign(
   rawCampaign as unknown as CompactCampaignJson,
 );
 
+const levelsByDisplayId = new Map<string, LevelData>();
+for (const level of Object.values(campaign.levels)) {
+  levelsByDisplayId.set(level.displayId.toLowerCase(), level);
+}
+
 export function getLevelData(id: string): LevelData | null {
   return campaign.levels[id] ?? null;
+}
+
+export function getLevelByDisplayId(displayId: string): LevelData | null {
+  return levelsByDisplayId.get(displayId.toLowerCase()) ?? null;
+}
+
+/** Resolves a URL parameter to a level, preferring player-facing displayId with legacy id fallback. */
+export function resolveLevelParam(param: string): LevelData | null {
+  return getLevelByDisplayId(param) ?? getLevelData(param);
 }
 
 export function getPackBySlug(slug: string): PackData | null {

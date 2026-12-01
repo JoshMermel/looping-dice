@@ -1,6 +1,11 @@
 import generatedDrafts from '../../data/experimentalDrafts.json';
 import { describe, expect, it } from 'vitest';
-import { campaign, getLevelData } from '../../data/campaign';
+import {
+  campaign,
+  getLevelByDisplayId,
+  getLevelData,
+  resolveLevelParam,
+} from '../../data/campaign';
 import { GameBoard } from '../board';
 import { GameSession } from '../gameSession';
 import { makeMoveFactory } from '../moveFactory';
@@ -28,6 +33,17 @@ describe('bundled campaign data & GameSession', () => {
       expect(board.numRows).toBe(level.numRows);
       expect(board.numCols).toBe(level.numCols);
     }
+
+    // All displayIds must be globally unique (case-insensitive) for clean URLs
+    const seenDisplay = new Set<string>();
+    for (const level of Object.values(campaign.levels)) {
+      const key = level.displayId.toLowerCase();
+      expect(seenDisplay.has(key), `duplicate displayId ${level.displayId}`).toBe(false);
+      seenDisplay.add(key);
+    }
+    expect(getLevelByDisplayId('LS2')?.id).toBe('h_ls_upside_down_burger');
+    expect(resolveLevelParam('ls2')?.id).toBe('h_ls_upside_down_burger');
+    expect(resolveLevelParam('h_ls_upside_down_burger')?.displayId).toBe('LS2');
   });
 
   it('tracks moves, undo/redo, serialization, and win trigger in GameSession', () => {
@@ -80,12 +96,24 @@ describe('bundled campaign data & GameSession', () => {
 
     // Save/load round trip
     const saved = session.serialize();
+    expect(saved.rules).toBe('BASIC|BASIC|NONE');
     const session2 = new GameSession(session.params);
     session2.enqueueMove(Axis.VERTICAL, Direction.FORWARD, 0, 0);
     session2.update(300);
     expect(session2.loadFromSave(saved)).toBe(true);
     expect(session2.numMoves).toBe(0);
     expect(session2.canRedo()).toBe(true);
+
+    // Reject saves tied to revised initial, goal, or move rules
+    expect(session2.loadFromSave({ ...saved, initial: ['0', '1', '3', '2'] })).toBe(false);
+    expect(session2.loadFromSave({ ...saved, goal: ['1', '0', '2', '3'] })).toBe(false);
+    expect(session2.loadFromSave({ ...saved, rules: 'GEAR|GEAR|NONE' })).toBe(false);
+    expect(session2.loadFromSave({ ...saved, undoStack: ['INVALID_MOVE'] })).toBe(false);
+    expect(session2.loadFromSave({ ...saved, numMoves: -1 })).toBe(false);
+
+    // Legacy saves without `rules` still load if initial & goal match
+    const { rules: _omitted, ...legacySave } = saved;
+    expect(session2.loadFromSave(legacySave)).toBe(true);
   });
 
   it('reuses cached preview board for repeated same-move drag updates', () => {

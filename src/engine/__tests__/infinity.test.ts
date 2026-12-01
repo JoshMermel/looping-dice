@@ -31,6 +31,47 @@ describe('Infinity mode generator', () => {
       expect(parsed).toEqual(params);
       expect(formatRandomLevelParams(params).length).toBeGreaterThan(0);
     }
+    expect(parseRandomLevelParams('2,2,BICOLOR,LIGHTNING,null,null,null,RARE,null,null')).not.toBeNull();
+  });
+
+  it('rejects out-of-bounds and malformed RandomLevelParams strings', () => {
+    // Excessive dimensions that could freeze the tab
+    expect(
+      parseRandomLevelParams('50000,50000,BICOLOR,WIDE,WIDE,1,1,null,null,null'),
+    ).toBeNull();
+    // 8x8 UNIQUE exceeds UNIQUE max rows (6) and cols (6)
+    expect(
+      parseRandomLevelParams('8,8,UNIQUE,WIDE,WIDE,1,1,null,null,null'),
+    ).toBeNull();
+    // 6x6 UNIQUE DYNAMIC exceeds special-color max cols (5)
+    expect(
+      parseRandomLevelParams('6,6,UNIQUE,DYNAMIC,null,null,null,COMMON,null,null'),
+    ).toBeNull();
+    // Depth out of bounds
+    expect(
+      parseRandomLevelParams('3,3,BICOLOR,WIDE,WIDE,4,1,null,null,null'),
+    ).toBeNull();
+    expect(
+      parseRandomLevelParams('3,3,BICOLOR,WIDE,WIDE,0,1,null,null,null'),
+    ).toBeNull();
+    // Blocked counts out of bounds
+    expect(
+      parseRandomLevelParams('3,3,BICOLOR,STATIC,null,1,1,null,5,1'),
+    ).toBeNull();
+    // Unknown scheme / mode / non-integer values
+    expect(
+      parseRandomLevelParams('3,3,RAINBOW,WIDE,WIDE,1,1,null,null,null'),
+    ).toBeNull();
+    expect(
+      parseRandomLevelParams('3,3,BICOLOR,BOGUS,null,1,1,null,null,null'),
+    ).toBeNull();
+    expect(
+      parseRandomLevelParams('3x,3,BICOLOR,WIDE,WIDE,1,1,null,null,null'),
+    ).toBeNull();
+    // colMode disallowed on non-hybrid rowMode
+    expect(
+      parseRandomLevelParams('3,3,BICOLOR,LIGHTNING,GEAR,null,null,RARE,null,null'),
+    ).toBeNull();
   });
 
   it('generates valid solvable-structure boards across every mode and scheme', () => {

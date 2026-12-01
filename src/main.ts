@@ -1,4 +1,5 @@
-import { getLevelData } from './data/campaign';
+import { getLevelData, resolveLevelParam } from './data/campaign';
+import { levelContentFingerprint } from './engine/gameSession';
 import {
   generateRandomLevel,
   infinityLevelId,
@@ -11,7 +12,11 @@ import {
 import { generateSeed } from './engine/infinity/prng';
 import { makeMoveFactory } from './engine/moveFactory';
 import { goBack, navigate, parseHash, routeToHash } from './router';
-import { loadSavedLevel, pushRecentInfinityEntry } from './storage';
+import {
+  loadSavedLevel,
+  pushRecentInfinityEntry,
+  reconcileLevelFingerprint,
+} from './storage';
 import { initTheme } from './theme';
 import { mountAboutView } from './ui/aboutView';
 import { closeActiveModal, showToast } from './ui/dom';
@@ -38,12 +43,31 @@ function renderRoute(): void {
       break;
 
     case 'level': {
-      const level = getLevelData(route.id);
+      const level = resolveLevelParam(route.id);
       if (!level) {
         showToast(`Level "${route.id}" not found`);
         navigate({ view: 'home' }, true);
         return;
       }
+      // Keep URLs on player-facing displayId (never expose internal level filenames).
+      if (route.id !== level.displayId) {
+        const canonicalHash = routeToHash({ view: 'level', id: level.displayId });
+        window.history.replaceState(window.history.state, '', canonicalHash);
+      }
+
+      const moveFactory = makeMoveFactory(level.moveFactorySpec);
+      reconcileLevelFingerprint(
+        level.id,
+        levelContentFingerprint({
+          numRows: level.numRows,
+          numCols: level.numCols,
+          moveFactory,
+          initial: level.initial,
+          goal: level.goal,
+        }),
+      );
+      const nextDisplayId = level.next ? (getLevelData(level.next)?.displayId ?? null) : null;
+
       document.title = `#${level.displayId} — Looping Dice`;
       cleanupCurrentView = mountGameplayView(appRoot, {
         params: {
@@ -53,14 +77,14 @@ function renderRoute(): void {
           packSlug: level.packSlug,
           numRows: level.numRows,
           numCols: level.numCols,
-          moveFactory: makeMoveFactory(level.moveFactorySpec),
+          moveFactory,
           initial: level.initial,
           goal: level.goal,
           tutorialText: level.tutorialText,
           fourStar: level.fourStar,
           threeStar: level.threeStar,
           twoStar: level.twoStar,
-          next: level.next,
+          next: nextDisplayId,
         },
         loadSave: true,
         backRoute: () => goBack({ view: 'home' }),
@@ -97,12 +121,25 @@ function renderRoute(): void {
 
       const levelId = infinityLevelId(parsed, seed);
       const saved = loadSavedLevel(levelId);
-      const gameplayParams = generateRandomLevel(
-        parsed,
-        seed,
-        saved?.initial,
-        saved?.goal,
-      );
+      const expectedLen = parsed.numRows * parsed.numCols;
+      const useSavedBoards =
+        saved !== null &&
+        saved.initial.length === expectedLen &&
+        saved.goal.length === expectedLen;
+
+      let gameplayParams;
+      try {
+        gameplayParams = generateRandomLevel(
+          parsed,
+          seed,
+          useSavedBoards ? saved.initial : undefined,
+          useSavedBoards ? saved.goal : undefined,
+        );
+      } catch {
+        showToast('Invalid Infinity level parameters');
+        navigate({ view: 'infinity' }, true);
+        return;
+      }
 
       document.title = `∞ (${seed}) — Looping Dice`;
       cleanupCurrentView = mountGameplayView(appRoot, {

@@ -5,6 +5,14 @@ export type Route =
   | { view: 'infinity-play'; encodedParams: string; seed?: string }
   | { view: 'about' };
 
+function safeDecodeURIComponent(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
 export function parseHash(hash: string): Route {
   const cleaned = hash.replace(/^#\/?/, '');
   if (!cleaned) {
@@ -16,13 +24,16 @@ export function parseHash(hash: string): Route {
   const query = new URLSearchParams(queryPart ?? '');
 
   if (segments[0] === 'level' && segments[1]) {
-    return { view: 'level', id: decodeURIComponent(segments[1]) };
+    const id = safeDecodeURIComponent(segments[1]);
+    return id ? { view: 'level', id } : { view: 'home' };
   }
   if (segments[0] === 'infinity' && segments[1] === 'play' && segments[2]) {
+    const encodedParams = safeDecodeURIComponent(segments[2]);
+    if (!encodedParams) return { view: 'infinity' };
     const rawSeed = query.get('seed')?.trim();
     return {
       view: 'infinity-play',
-      encodedParams: decodeURIComponent(segments[2]),
+      encodedParams,
       seed: rawSeed || undefined,
     };
   }

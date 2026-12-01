@@ -38,6 +38,21 @@ export interface SavedLevelState {
   undoStack: string[];
   redoStack: string[];
   numMoves: number;
+  rules?: string;
+}
+
+export function levelContentFingerprint(
+  params: Pick<GameplayParams, 'numRows' | 'numCols' | 'moveFactory' | 'initial' | 'goal'>,
+): string {
+  return `${params.numRows}x${params.numCols}|${params.moveFactory.ruleSignature()}|${params.initial.join(',')}|${params.goal.join(',')}`;
+}
+
+function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
 }
 
 export interface SessionCallbacks {
@@ -75,9 +90,23 @@ export class GameSession {
   }
 
   loadFromSave(save: SavedLevelState): boolean {
+    const expectedLen = this.params.numRows * this.params.numCols;
     if (
-      save.board.length !== this.params.numRows * this.params.numCols ||
-      !sameElements(save.board, this.params.goal)
+      save.board.length !== expectedLen ||
+      save.initial.length !== expectedLen ||
+      save.goal.length !== expectedLen ||
+      !sameStringArray(save.initial, this.params.initial) ||
+      !sameStringArray(save.goal, this.params.goal) ||
+      !sameElements(save.board, this.params.goal) ||
+      !Number.isInteger(save.numMoves) ||
+      save.numMoves < 0
+    ) {
+      return false;
+    }
+
+    if (
+      save.rules !== undefined &&
+      save.rules !== this.params.moveFactory.ruleSignature()
     ) {
       return false;
     }
@@ -92,15 +121,24 @@ export class GameSession {
       return false;
     }
 
+    const parsedUndo: LegalMove[] = [];
+    for (const s of save.undoStack) {
+      const m = stringToMove(s, this.params.numRows, this.params.numCols);
+      if (!m) return false;
+      parsedUndo.push(m);
+    }
+    const parsedRedo: LegalMove[] = [];
+    for (const s of save.redoStack) {
+      const m = stringToMove(s, this.params.numRows, this.params.numCols);
+      if (!m) return false;
+      parsedRedo.push(m);
+    }
+
     this.previewCache = null;
     this.board = candidateBoard;
     this.future = candidateBoard.copy();
-    this.undoStack = save.undoStack
-      .map((s) => stringToMove(s, this.params.numRows, this.params.numCols))
-      .filter((m): m is LegalMove => m !== null);
-    this.redoStack = save.redoStack
-      .map((s) => stringToMove(s, this.params.numRows, this.params.numCols))
-      .filter((m): m is LegalMove => m !== null);
+    this.undoStack = parsedUndo;
+    this.redoStack = parsedRedo;
     this.numMoves = save.numMoves;
     this.complete = false;
     return true;
@@ -251,6 +289,7 @@ export class GameSession {
       undoStack: this.undoStack.map((m) => m.toString()),
       redoStack: this.redoStack.map((m) => m.toString()),
       numMoves: this.numMoves,
+      rules: this.params.moveFactory.ruleSignature(),
     };
   }
 }

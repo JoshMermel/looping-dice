@@ -128,42 +128,87 @@ export function serializeRandomLevelParams(p: RandomLevelParams): string {
   ].join(',');
 }
 
+function parseStrictPositiveInt(v: string): number | null {
+  if (!/^\d+$/.test(v)) return null;
+  const n = Number.parseInt(v, 10);
+  return Number.isSafeInteger(n) && n >= 1 ? n : null;
+}
+
+function parseOptPositiveInt(v: string): number | null | 'invalid' {
+  if (v === 'null') return null;
+  const n = parseStrictPositiveInt(v);
+  return n === null ? 'invalid' : n;
+}
+
 export function parseRandomLevelParams(s: string): RandomLevelParams | null {
   const parts = s.split(',');
   if (parts.length < 10) return null;
 
-  const numRows = Number.parseInt(parts[0], 10);
-  const numCols = Number.parseInt(parts[1], 10);
-  if (Number.isNaN(numRows) || Number.isNaN(numCols) || numRows < 2 || numCols < 2) {
+  const numRows = parseStrictPositiveInt(parts[0]);
+  const numCols = parseStrictPositiveInt(parts[1]);
+  if (numRows === null || numCols === null || numRows < 2 || numCols < 2) {
     return null;
   }
 
-  const colorScheme = (Object.values(ColorScheme) as string[]).includes(parts[2])
-    ? (parts[2] as ColorScheme)
-    : ColorScheme.BICOLOR;
+  if (!(Object.values(ColorScheme) as string[]).includes(parts[2])) {
+    return null;
+  }
+  const colorScheme = parts[2] as ColorScheme;
 
-  const rowMode = (Object.values(Mode) as string[]).includes(parts[3])
-    ? (parts[3] as Mode)
-    : Mode.WIDE;
+  if (!(Object.values(Mode) as string[]).includes(parts[3])) {
+    return null;
+  }
+  const rowMode = parts[3] as Mode;
 
-  const colMode = (COL_MODES as readonly string[]).includes(parts[4])
-    ? (parts[4] as Mode)
-    : null;
+  if (
+    numRows > maxNumRowsForScheme(colorScheme) ||
+    numCols > maxNumColsForScheme(colorScheme, rowMode)
+  ) {
+    return null;
+  }
 
-  const parseOptInt = (v: string): number | null => {
-    const n = Number.parseInt(v, 10);
-    return Number.isNaN(n) ? null : n;
-  };
+  let colMode: Mode | null = null;
+  if (parts[4] !== 'null') {
+    if (
+      !COL_MODES.includes(rowMode) ||
+      !(COL_MODES as readonly string[]).includes(parts[4])
+    ) {
+      return null;
+    }
+    colMode = parts[4] as Mode;
+  }
 
-  const rowDepth = parseOptInt(parts[5]);
-  const colDepth = parseOptInt(parts[6]);
+  const rowDepth = parseOptPositiveInt(parts[5]);
+  const colDepth = parseOptPositiveInt(parts[6]);
+  if (rowDepth === 'invalid' || colDepth === 'invalid') {
+    return null;
+  }
+  if (rowDepth !== null && rowDepth > numRows) {
+    return null;
+  }
+  if (colDepth !== null && colDepth > numCols) {
+    return null;
+  }
 
-  const density = (Object.values(Density) as string[]).includes(parts[7])
-    ? (parts[7] as Density)
-    : null;
+  let density: Density | null = null;
+  if (parts[7] !== 'null') {
+    if (!(Object.values(Density) as string[]).includes(parts[7])) {
+      return null;
+    }
+    density = parts[7] as Density;
+  }
 
-  const blockedRows = parseOptInt(parts[8]);
-  const blockedCols = parseOptInt(parts[9]);
+  const blockedRows = parseOptPositiveInt(parts[8]);
+  const blockedCols = parseOptPositiveInt(parts[9]);
+  if (blockedRows === 'invalid' || blockedCols === 'invalid') {
+    return null;
+  }
+  if (blockedRows !== null && blockedRows > numRows) {
+    return null;
+  }
+  if (blockedCols !== null && blockedCols > numCols) {
+    return null;
+  }
 
   return {
     numRows,

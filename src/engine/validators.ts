@@ -4,6 +4,7 @@ import { IllegalMove, LegalMove, Move, isIllegalMove } from './moves';
 import { Coord, Transition } from './types';
 
 export class MoveValidator {
+  readonly validatorKey: string = 'NONE';
   protected readonly helpTextFn: (theme: ThemeMode) => string;
 
   constructor(helpText: string | ((theme: ThemeMode) => string) = '') {
@@ -20,6 +21,7 @@ export class MoveValidator {
 }
 
 export class ArrowsValidator extends MoveValidator {
+  override readonly validatorKey = 'ARROWS';
   override validate(move: LegalMove, board: GameBoard): Move {
     const illegalTransitions: Coord[] = [];
     for (const t of move.transitions) {
@@ -35,6 +37,7 @@ export class ArrowsValidator extends MoveValidator {
 }
 
 export class DynamicBlockingValidator extends MoveValidator {
+  override readonly validatorKey = 'DYNAMIC';
   override validate(move: LegalMove, board: GameBoard): Move {
     const illegalTransitions: Coord[] = [];
     for (const t of move.transitions) {
@@ -61,6 +64,7 @@ export class DynamicBlockingValidator extends MoveValidator {
 }
 
 export class EnablerValidator extends MoveValidator {
+  override readonly validatorKey = 'ENABLER';
   override validate(move: LegalMove, board: GameBoard): Move {
     for (const t of move.transitions) {
       if (board.getCell(t.y0, t.x0).isEnabler()) {
@@ -72,6 +76,7 @@ export class EnablerValidator extends MoveValidator {
 }
 
 export class StaticCellsValidator extends MoveValidator {
+  override readonly validatorKey = 'STATIC';
   override validate(move: LegalMove, board: GameBoard): Move {
     const illegalLocks: Coord[] = [];
     for (const t of move.transitions) {
@@ -84,6 +89,7 @@ export class StaticCellsValidator extends MoveValidator {
 }
 
 export class HeavyValidator extends MoveValidator {
+  override readonly validatorKey = 'HEAVY';
   override validate(move: LegalMove, board: GameBoard): Move {
     const heavyCoords: Coord[] = [];
     for (const t of move.transitions) {
@@ -110,6 +116,7 @@ function dedupeCoords(coords: Coord[]): Coord[] {
 }
 
 export class CombinedValidator extends MoveValidator {
+  override readonly validatorKey: string;
   private readonly validators: MoveValidator[];
 
   constructor(validators: MoveValidator[]) {
@@ -120,6 +127,7 @@ export class CombinedValidator extends MoveValidator {
         .join(' and '),
     );
     this.validators = validators;
+    this.validatorKey = validators.map((v) => v.validatorKey).join('+');
   }
 
   override validate(move: LegalMove, board: GameBoard): Move {
