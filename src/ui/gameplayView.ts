@@ -128,8 +128,12 @@ export function mountGameplayView(
     onUndo: () => session.undoMove(performance.now()),
     onRedo: () => session.redoMove(performance.now()),
     onReset: () => {
+      const hadProgress = session.numMoves > 0;
       session.reset();
       requestDraw();
+      if (hadProgress) {
+        showToast('Level reset — Undo to restore');
+      }
     },
     onOpenHelp: () => dialogs.openHelp(),
     onCopyMoves: copyMoves,
@@ -226,7 +230,7 @@ export function mountGameplayView(
   };
 
   const syncControls = () => {
-    if (!session.complete) {
+    if (!session.complete && !session.canUndoReset()) {
       dialogs.clearLastWin();
     }
     hud.updateControls({
@@ -342,8 +346,12 @@ export function mountGameplayView(
       session.canReset()
     ) {
       e.preventDefault();
+      const hadProgress = session.numMoves > 0;
       session.reset();
       requestDraw();
+      if (hadProgress) {
+        showToast('Level reset — Undo to restore');
+      }
     }
   };
   document.addEventListener('keydown', onKeyDown);

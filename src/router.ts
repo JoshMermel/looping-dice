@@ -3,7 +3,8 @@ export type Route =
   | { view: 'level'; id: string }
   | { view: 'infinity' }
   | { view: 'infinity-play'; encodedParams: string; seed?: string }
-  | { view: 'about' };
+  | { view: 'about' }
+  | { view: 'invalid'; fallback: 'home' | 'infinity'; message: string };
 
 function safeDecodeURIComponent(value: string): string | null {
   try {
@@ -23,28 +24,42 @@ export function parseHash(hash: string): Route {
   const segments = pathPart.split('/').filter(Boolean);
   const query = new URLSearchParams(queryPart ?? '');
 
-  if (segments[0] === 'level' && segments[1]) {
-    const id = safeDecodeURIComponent(segments[1]);
-    return id ? { view: 'level', id } : { view: 'home' };
+  if (segments.length === 0) {
+    return { view: 'home' };
   }
-  if (segments[0] === 'infinity' && segments[1] === 'play' && segments[2]) {
-    const encodedParams = safeDecodeURIComponent(segments[2]);
-    if (!encodedParams) return { view: 'infinity' };
-    const rawSeed = query.get('seed')?.trim();
-    return {
-      view: 'infinity-play',
-      encodedParams,
-      seed: rawSeed || undefined,
-    };
+
+  if (segments[0] === 'level') {
+    if (!segments[1]) {
+      return { view: 'invalid', fallback: 'home', message: 'Invalid level link' };
+    }
+    const id = safeDecodeURIComponent(segments[1]);
+    return id
+      ? { view: 'level', id }
+      : { view: 'invalid', fallback: 'home', message: 'Invalid level link' };
   }
   if (segments[0] === 'infinity') {
-    return { view: 'infinity' };
+    if (segments.length === 1) {
+      return { view: 'infinity' };
+    }
+    if (segments[1] === 'play' && segments[2]) {
+      const encodedParams = safeDecodeURIComponent(segments[2]);
+      if (!encodedParams) {
+        return { view: 'invalid', fallback: 'infinity', message: 'Invalid Infinity link' };
+      }
+      const rawSeed = query.get('seed')?.trim();
+      return {
+        view: 'infinity-play',
+        encodedParams,
+        seed: rawSeed || undefined,
+      };
+    }
+    return { view: 'invalid', fallback: 'infinity', message: 'Invalid Infinity link' };
   }
   if (segments[0] === 'about') {
     return { view: 'about' };
   }
 
-  return { view: 'home' };
+  return { view: 'invalid', fallback: 'home', message: 'Page not found' };
 }
 
 export function routeToHash(route: Route): string {
@@ -63,6 +78,8 @@ export function routeToHash(route: Route): string {
     }
     case 'about':
       return '#/about';
+    case 'invalid':
+      return route.fallback === 'infinity' ? '#/infinity' : '#/';
   }
 }
 

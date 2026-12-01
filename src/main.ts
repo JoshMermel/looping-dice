@@ -166,6 +166,11 @@ function renderRoute(): void {
       document.title = 'About — Looping Dice';
       cleanupCurrentView = mountAboutView(appRoot);
       break;
+
+    case 'invalid':
+      showToast(route.message);
+      navigate({ view: route.fallback }, true);
+      return;
   }
 }
 

@@ -68,6 +68,14 @@ interface PreviewCache {
   unvalidated: LegalMove | null;
 }
 
+interface ResetSnapshot {
+  board: GameBoard;
+  undoStack: LegalMove[];
+  redoStack: LegalMove[];
+  numMoves: number;
+  complete: boolean;
+}
+
 export class GameSession {
   readonly params: GameplayParams;
   board: GameBoard;
@@ -77,6 +85,7 @@ export class GameSession {
   readonly moveQueue = new MoveQueue();
   private undoStack: LegalMove[] = [];
   private redoStack: LegalMove[] = [];
+  private resetSnapshot: ResetSnapshot | null = null;
   numMoves = 0;
   complete = false;
   private readonly callbacks: SessionCallbacks;
@@ -135,6 +144,7 @@ export class GameSession {
     }
 
     this.previewCache = null;
+    this.resetSnapshot = null;
     this.board = candidateBoard;
     this.future = candidateBoard.copy();
     this.undoStack = parsedUndo;
@@ -145,6 +155,15 @@ export class GameSession {
   }
 
   reset(): void {
+    if (this.canReset()) {
+      this.resetSnapshot = {
+        board: this.future.copy(),
+        undoStack: [...this.undoStack],
+        redoStack: [...this.redoStack],
+        numMoves: this.numMoves,
+        complete: this.complete,
+      };
+    }
     this.complete = false;
     this.moveQueue.reset();
     this.previewCache = null;
@@ -181,7 +200,11 @@ export class GameSession {
   }
 
   canUndo(): boolean {
-    return this.undoStack.length > 0;
+    return this.undoStack.length > 0 || this.resetSnapshot !== null;
+  }
+
+  canUndoReset(): boolean {
+    return this.undoStack.length === 0 && this.resetSnapshot !== null;
   }
 
   canRedo(): boolean {
@@ -198,6 +221,7 @@ export class GameSession {
     this.previewCache = null;
 
     if (isLegalMove(move)) {
+      this.resetSnapshot = null;
       move.animateProgress(1.0, this.future);
       move.finalize(this.future);
       this.undoStack.push(move);
@@ -214,9 +238,26 @@ export class GameSession {
   }
 
   undoMove(now: number): void {
+    if (this.undoStack.length === 0 && this.resetSnapshot !== null) {
+      const snap = this.resetSnapshot;
+      this.resetSnapshot = null;
+      this.moveQueue.reset();
+      this.resetPreview();
+      this.board = snap.board.copy();
+      this.future = snap.board.copy();
+      this.undoStack = [...snap.undoStack];
+      this.redoStack = [...snap.redoStack];
+      this.numMoves = snap.numMoves;
+      this.complete = snap.complete;
+      this.callbacks.onMove?.('undo');
+      this.callbacks.onStateChange?.();
+      return;
+    }
+
     const top = this.undoStack.pop();
     if (!top) return;
 
+    this.resetSnapshot = null;
     const inv = top.inverse();
     this.resetPreview();
     inv.animateProgress(1.0, this.future);
@@ -235,6 +276,7 @@ export class GameSession {
     const redone = this.redoStack.pop();
     if (!redone) return;
 
+    this.resetSnapshot = null;
     this.resetPreview();
     redone.animateProgress(1.0, this.future);
     redone.finalize(this.future);

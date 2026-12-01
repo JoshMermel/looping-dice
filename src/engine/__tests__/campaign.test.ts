@@ -116,6 +116,148 @@ describe('bundled campaign data & GameSession', () => {
     expect(session2.loadFromSave(legacySave)).toBe(true);
   });
 
+  it('makes reset 1-step undoable without losing move history or re-firing onWin', () => {
+    let winCount = 0;
+    const session = new GameSession(
+      {
+        id: 'undo_reset_test',
+        displayId: 'UR1',
+        numRows: 2,
+        numCols: 2,
+        moveFactory: makeMoveFactory('BASIC|BASIC|NONE'),
+        initial: ['1', '0', '2', '3'],
+        goal: ['0', '1', '2', '3'],
+        tutorialText: '',
+      },
+      {
+        onWin: () => {
+          winCount += 1;
+        },
+      },
+    );
+
+    // Make 2 moves then undo 1 so both undoStack and redoStack are non-empty
+    session.enqueueMove(Axis.VERTICAL, Direction.FORWARD, 0, 0);
+    session.enqueueMove(Axis.VERTICAL, Direction.FORWARD, 1, 100);
+    session.update(400);
+    session.undoMove(500);
+    session.update(800);
+    expect(session.numMoves).toBe(1);
+    expect(session.canUndo()).toBe(true);
+    expect(session.canRedo()).toBe(true);
+    const boardBeforeReset = session.board.toArray();
+
+    // Reset clears board/moves, but Undo stays enabled to restore
+    session.reset();
+    expect(session.numMoves).toBe(0);
+    expect(session.board.toArray()).toEqual(['1', '0', '2', '3']);
+    expect(session.canReset()).toBe(false);
+    expect(session.canUndo()).toBe(true);
+    expect(session.canUndoReset()).toBe(true);
+    expect(session.canRedo()).toBe(false);
+
+    // Undo restores the full pre-reset state (board, numMoves, undoStack, redoStack)
+    session.undoMove(900);
+    expect(session.numMoves).toBe(1);
+    expect(session.board.toArray()).toEqual(boardBeforeReset);
+    expect(session.canUndo()).toBe(true);
+    expect(session.canUndoReset()).toBe(false);
+    expect(session.canRedo()).toBe(true);
+
+    // Making a new move after reset commits the reset and discards the snapshot
+    session.reset();
+    session.enqueueMove(Axis.HORIZONTAL, Direction.FORWARD, 0, 1000);
+    session.update(1300);
+    expect(session.canUndoReset()).toBe(false);
+    expect(session.isSolved()).toBe(true);
+    expect(winCount).toBe(1);
+
+    // Resetting from a solved board and undoing reset restores complete=true without re-popping win
+    session.reset();
+    expect(session.complete).toBe(false);
+    session.undoMove(1400);
+    session.update(1700);
+    expect(session.complete).toBe(true);
+    expect(winCount).toBe(1);
+  });
+
+  it('pins all distinct campaign ruleSignature() values so refactors cannot silently wipe saves', () => {
+    const signatures = new Set<string>();
+    for (const level of Object.values(campaign.levels)) {
+      signatures.add(makeMoveFactory(level.moveFactorySpec).ruleSignature());
+    }
+    // These strings are persisted in SavedLevelState.rules and levelContentFingerprint.
+    // Only update this snapshot intentionally when adding new game mechanics.
+    expect([...signatures].sort()).toEqual([
+      'BANDAGED|BANDAGED|ARROWS',
+      'BANDAGED|BANDAGED|DYNAMIC',
+      'BANDAGED|BANDAGED|ENABLER',
+      'BANDAGED|BANDAGED|NONE',
+      'BANDAGED|BANDAGED|STATIC',
+      'BASIC|BASIC|ARROWS',
+      'BASIC|BASIC|DYNAMIC',
+      'BASIC|BASIC|ENABLER',
+      'BASIC|BASIC|HEAVY',
+      'BASIC|BASIC|NONE',
+      'BASIC|WIDE:2|ARROWS',
+      'CAROUSEL|CAROUSEL|ARROWS',
+      'CAROUSEL|CAROUSEL|DYNAMIC',
+      'CAROUSEL|CAROUSEL|ENABLER',
+      'CAROUSEL|CAROUSEL|NONE',
+      'CAROUSEL|CAROUSEL|STATIC',
+      'CAROUSEL|GEAR|NONE',
+      'CAROUSEL|WIDE:2|NONE',
+      'GEAR|CAROUSEL|NONE',
+      'GEAR|GEAR|ARROWS',
+      'GEAR|GEAR|DYNAMIC',
+      'GEAR|GEAR|ENABLER',
+      'GEAR|GEAR|NONE',
+      'GEAR|GEAR|STATIC',
+      'GEAR|WIDE:2|NONE',
+      'LIGHTNING|LIGHTNING|ARROWS',
+      'LIGHTNING|LIGHTNING|DYNAMIC',
+      'LIGHTNING|LIGHTNING|ENABLER',
+      'LIGHTNING|LIGHTNING|NONE',
+      'LIGHTNING|LIGHTNING|STATIC',
+      'MIRROR|MIRROR|NONE',
+      'WIDE:1|GEAR|NONE',
+      'WIDE:1|WIDE:1|ARROWS',
+      'WIDE:1|WIDE:1|ARROWS+DYNAMIC',
+      'WIDE:1|WIDE:1|ARROWS+ENABLER',
+      'WIDE:1|WIDE:1|ARROWS+STATIC',
+      'WIDE:1|WIDE:1|DYNAMIC',
+      'WIDE:1|WIDE:1|DYNAMIC+ENABLER',
+      'WIDE:1|WIDE:1|ENABLER',
+      'WIDE:1|WIDE:1|ENABLER+STATIC',
+      'WIDE:1|WIDE:1|STATIC',
+      'WIDE:1|WIDE:2|DYNAMIC',
+      'WIDE:1|WIDE:2|ENABLER',
+      'WIDE:1|WIDE:2|NONE',
+      'WIDE:1|WIDE:2|STATIC',
+      'WIDE:2|BASIC|ENABLER',
+      'WIDE:2|CAROUSEL|NONE',
+      'WIDE:2|GEAR|NONE',
+      'WIDE:2|WIDE:1|ARROWS',
+      'WIDE:2|WIDE:1|NONE',
+      'WIDE:2|WIDE:1|STATIC',
+      'WIDE:2|WIDE:2|ARROWS',
+      'WIDE:2|WIDE:2|DYNAMIC',
+      'WIDE:2|WIDE:2|ENABLER',
+      'WIDE:2|WIDE:2|NONE',
+      'WIDE:2|WIDE:2|STATIC',
+      'WIDE:3|CAROUSEL|NONE',
+      'WIDE:3|WIDE:1|NONE',
+      'WIDE:3|WIDE:1|STATIC',
+      'WIDE:3|WIDE:2|NONE',
+      'WIDE:3|WIDE:3|ARROWS',
+      'WIDE:3|WIDE:3|DYNAMIC',
+      'WIDE:3|WIDE:3|NONE',
+      'WIDE:3|WIDE:3|STATIC',
+      'WIDE:4|WIDE:1|NONE',
+      'WIDE:4|WIDE:4|NONE',
+    ]);
+  });
+
   it('reuses cached preview board for repeated same-move drag updates', () => {
     const session = new GameSession({
       id: 'preview_test',
@@ -364,6 +506,7 @@ describe('bundled campaign data & GameSession', () => {
     expect(ls2!.fourStar).toBe(11);
 
     // Also check all small campaign levels (<= 12 cells and 4-star <= 12)
+    let decidedCount = 0;
     for (const level of Object.values(campaign.levels)) {
       if (level.numRows * level.numCols > 12 || level.fourStar > 12) continue;
       const shortest = findShortestWithin(
@@ -375,11 +518,14 @@ describe('bundled campaign data & GameSession', () => {
         level.fourStar,
       );
       if (shortest !== null) {
+        decidedCount += 1;
         expect(shortest, `${level.id} (#${level.displayId}) 4-star=${level.fourStar}`).toBeGreaterThan(0);
         expect(shortest, `${level.id} (#${level.displayId}) 4-star=${level.fourStar}`).toBeLessThanOrEqual(
           level.fourStar,
         );
       }
     }
+    // Guard against the search silently degrading to skipping every level
+    expect(decidedCount).toBeGreaterThanOrEqual(200);
   });
 });

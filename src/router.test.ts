@@ -17,12 +17,35 @@ describe('router', () => {
     });
   });
 
-  it('handles malformed percent-encoding without throwing URIError', () => {
+  it('handles malformed percent-encoding and incomplete links without throwing', () => {
     expect(() => parseHash('#/level/%')).not.toThrow();
-    expect(parseHash('#/level/%')).toEqual({ view: 'home' });
+    expect(parseHash('#/level/%')).toEqual({
+      view: 'invalid',
+      fallback: 'home',
+      message: 'Invalid level link',
+    });
+    expect(parseHash('#/level/%E0%A4%A')).toEqual({
+      view: 'invalid',
+      fallback: 'home',
+      message: 'Invalid level link',
+    });
 
     expect(() => parseHash('#/infinity/play/%E0%A4%A')).not.toThrow();
-    expect(parseHash('#/infinity/play/%E0%A4%A')).toEqual({ view: 'infinity' });
+    expect(parseHash('#/infinity/play/%E0%A4%A')).toEqual({
+      view: 'invalid',
+      fallback: 'infinity',
+      message: 'Invalid Infinity link',
+    });
+    expect(parseHash('#/infinity/play')).toEqual({
+      view: 'invalid',
+      fallback: 'infinity',
+      message: 'Invalid Infinity link',
+    });
+    expect(parseHash('#/unknown')).toEqual({
+      view: 'invalid',
+      fallback: 'home',
+      message: 'Page not found',
+    });
   });
 
   it('round-trips routeToHash and parseHash', () => {
