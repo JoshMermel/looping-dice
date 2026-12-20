@@ -1,4 +1,5 @@
 import { LevelData, PackData } from './campaign';
+import { HYBRID_EXPERIMENTAL_SPECS } from './experimentalHybrids';
 import { EXPERIMENTAL_SOLUTIONS } from './experimentalSolutions';
 import { getTutorialText } from './strings';
 
@@ -666,6 +667,46 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
       'W 0', '1', 'W 2', '3',
       'W 0', 'W 1', '2', '3',
     ],
+  },
+  {
+    id: 'exp_heavy_d15_corners',
+    theme: 'corners_again',
+    opt: 7, // Exact D15 (5W plus, 180-deg corner rotation; Basic opt: 6)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['2', 'W 1', '3', 'W 1', 'W 1', 'W 1', '1', 'W 1', '0'],
+    goal: ['0', 'W 1', '1', 'W 1', 'W 1', 'W 1', '3', 'W 1', '2'],
+  },
+  {
+    id: 'exp_heavy_d15_rot90_4w',
+    theme: 'corners_again',
+    opt: 6, // D15 4W hollow plus (plain center 1), 90-deg corner rotation (Basic opt: 4)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['2', 'W 1', '3', 'W 1', '1', 'W 1', '1', 'W 1', '0'],
+    goal: ['1', 'W 1', '2', 'W 1', '1', 'W 1', '0', 'W 1', '3'],
+  },
+  {
+    id: 'exp_heavy_d27_4w',
+    theme: 'rotate_square',
+    opt: 6, // D27 with 4W L-frame (plain (2,2) corner), exact 90-deg rotation (Basic opt: 4)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['0', '2', 'W 1', '1', '3', 'W 1', 'W 1', 'W 1', '1'],
+    goal: ['1', '0', 'W 1', '3', '2', 'W 1', 'W 1', 'W 1', '1'],
+  },
+  {
+    id: 'exp_heavy_d27_rot180_5w',
+    theme: 'rotate_square',
+    opt: 7, // D27 with 5W L-frame, 180-deg rotation of the 2x2 square (Basic opt: 6)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['0', '2', 'W 1', '1', '3', 'W 1', 'W 1', 'W 1', 'W 1'],
+    goal: ['3', '1', 'W 1', '2', '0', 'W 1', 'W 1', 'W 1', 'W 1'],
   },
 ];
 
@@ -1420,11 +1461,18 @@ export function getExperimentalContent(): {
     'MX',
     MIRROR_EXPERIMENTAL_SPECS,
   );
+  const hybridPrototypes = buildExperimentalPack(
+    'exp_hybrid',
+    'Hybrids (Experimental)',
+    'HX',
+    HYBRID_EXPERIMENTAL_SPECS,
+  );
   return {
-    packs: [heavyReserve.pack, mirrorReserve.pack],
+    packs: [heavyReserve.pack, mirrorReserve.pack, hybridPrototypes.pack],
     levels: {
       ...heavyReserve.levels,
       ...mirrorReserve.levels,
+      ...hybridPrototypes.levels,
     },
   };
 }

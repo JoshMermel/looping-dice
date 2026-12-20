@@ -13,10 +13,10 @@ import { isLegalMove } from '../moves';
 import { Axis, Direction, sameElements } from '../types';
 
 describe('bundled campaign data & GameSession', () => {
-  it('contains all 39 packs (31 original + 3 Heavy + 3 Mirror + 2 experimental) and 518 levels with valid specs', () => {
-    expect(campaign.packs.length).toBe(39);
+  it('contains all 40 packs (31 original + 3 Heavy + 3 Mirror + 3 experimental) and 554 levels with valid specs', () => {
+    expect(campaign.packs.length).toBe(40);
     const allIds = Object.keys(campaign.levels);
-    expect(allIds.length).toBe(518);
+    expect(allIds.length).toBe(554);
 
     for (const id of allIds) {
       const level = campaign.levels[id];
@@ -192,17 +192,21 @@ describe('bundled campaign data & GameSession', () => {
       'BANDAGED|BANDAGED|ARROWS',
       'BANDAGED|BANDAGED|DYNAMIC',
       'BANDAGED|BANDAGED|ENABLER',
+      'BANDAGED|BANDAGED|HEAVY',
       'BANDAGED|BANDAGED|NONE',
       'BANDAGED|BANDAGED|STATIC',
       'BASIC|BASIC|ARROWS',
+      'BASIC|BASIC|ARROWS+HEAVY',
       'BASIC|BASIC|DYNAMIC',
       'BASIC|BASIC|ENABLER',
+      'BASIC|BASIC|ENABLER+HEAVY',
       'BASIC|BASIC|HEAVY',
       'BASIC|BASIC|NONE',
       'BASIC|WIDE:2|ARROWS',
       'CAROUSEL|CAROUSEL|ARROWS',
       'CAROUSEL|CAROUSEL|DYNAMIC',
       'CAROUSEL|CAROUSEL|ENABLER',
+      'CAROUSEL|CAROUSEL|HEAVY',
       'CAROUSEL|CAROUSEL|NONE',
       'CAROUSEL|CAROUSEL|STATIC',
       'CAROUSEL|GEAR|NONE',
@@ -211,15 +215,25 @@ describe('bundled campaign data & GameSession', () => {
       'GEAR|GEAR|ARROWS',
       'GEAR|GEAR|DYNAMIC',
       'GEAR|GEAR|ENABLER',
+      'GEAR|GEAR|HEAVY',
       'GEAR|GEAR|NONE',
       'GEAR|GEAR|STATIC',
       'GEAR|WIDE:2|NONE',
       'LIGHTNING|LIGHTNING|ARROWS',
       'LIGHTNING|LIGHTNING|DYNAMIC',
       'LIGHTNING|LIGHTNING|ENABLER',
+      'LIGHTNING|LIGHTNING|HEAVY',
       'LIGHTNING|LIGHTNING|NONE',
       'LIGHTNING|LIGHTNING|STATIC',
+      'MIRROR|CAROUSEL|NONE',
+      'MIRROR|GEAR|NONE',
+      'MIRROR|MIRROR|ARROWS',
+      'MIRROR|MIRROR|DYNAMIC',
+      'MIRROR|MIRROR|ENABLER',
+      'MIRROR|MIRROR|HEAVY',
       'MIRROR|MIRROR|NONE',
+      'MIRROR|MIRROR|STATIC',
+      'MIRROR|WIDE:2|NONE',
       'WIDE:1|GEAR|NONE',
       'WIDE:1|WIDE:1|ARROWS',
       'WIDE:1|WIDE:1|ARROWS+DYNAMIC',
@@ -235,14 +249,17 @@ describe('bundled campaign data & GameSession', () => {
       'WIDE:1|WIDE:2|NONE',
       'WIDE:1|WIDE:2|STATIC',
       'WIDE:2|BASIC|ENABLER',
+      'WIDE:2|BASIC|HEAVY',
       'WIDE:2|CAROUSEL|NONE',
       'WIDE:2|GEAR|NONE',
+      'WIDE:2|MIRROR|NONE',
       'WIDE:2|WIDE:1|ARROWS',
       'WIDE:2|WIDE:1|NONE',
       'WIDE:2|WIDE:1|STATIC',
       'WIDE:2|WIDE:2|ARROWS',
       'WIDE:2|WIDE:2|DYNAMIC',
       'WIDE:2|WIDE:2|ENABLER',
+      'WIDE:2|WIDE:2|HEAVY',
       'WIDE:2|WIDE:2|NONE',
       'WIDE:2|WIDE:2|STATIC',
       'WIDE:3|CAROUSEL|NONE',
