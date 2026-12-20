@@ -5,7 +5,7 @@ import {
   getLevelData,
   resolveLevelParam,
 } from '../../data/campaign';
-import { getExperimentalSolutions } from '../../data/experimental';
+import { EXPERIMENTAL_SOLUTIONS } from '../../data/experimentalSolutions';
 import { GameBoard } from '../board';
 import { GameSession } from '../gameSession';
 import { makeMoveFactory } from '../moveFactory';
@@ -270,11 +270,11 @@ describe('bundled campaign data & GameSession', () => {
       tutorialText: '',
     });
 
-    session.setPreview(Axis.HORIZONTAL, Direction.FORWARD, 0, 0.25);
+    session.setPreview(Axis.HORIZONTAL, Direction.FORWARD, 0);
     const board1 = session.getDisplayBoard();
     expect(board1.getCell(0, 0).offsetX).toBeCloseTo(0.16);
 
-    session.setPreview(Axis.HORIZONTAL, Direction.FORWARD, 0, 0.5);
+    session.setPreview(Axis.HORIZONTAL, Direction.FORWARD, 0);
     const board2 = session.getDisplayBoard();
     expect(board2).toBe(board1); // Same cached GameBoard instance (zero reallocations)
     expect(board2.getCell(0, 0).offsetX).toBeCloseTo(0.16);
@@ -284,7 +284,7 @@ describe('bundled campaign data & GameSession', () => {
   });
 
   it('solves all Heavy, Mirror & experimental draft puzzles cleanly via GameSession', () => {
-    const solutions = getExperimentalSolutions();
+    const solutions = EXPERIMENTAL_SOLUTIONS;
 
     // Ensure every Heavy tier, Mirror tier, Grandmaster addition, and experimental pack level is covered
     const coveredPacks = campaign.packs.filter(

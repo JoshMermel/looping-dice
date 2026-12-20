@@ -7,8 +7,8 @@ interface MoveAndTime {
   endTime: number;
 }
 
-export const DEFAULT_MOVE_DURATION_MS = 200;
-export const REDUCED_MOTION_DURATION_MS = 60;
+const DEFAULT_MOVE_DURATION_MS = 200;
+const REDUCED_MOTION_DURATION_MS = 60;
 
 export class MoveQueue {
   private moves: MoveAndTime[] = [];

@@ -28,7 +28,7 @@ export interface PackData {
   levelIds: string[];
 }
 
-export interface CampaignData {
+interface CampaignData {
   packs: PackData[];
   levels: Record<string, LevelData>;
 }

@@ -1,7 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ANDROID_ASSETS = process.argv[2] || '/Users/joshmermelstein/projects/LoopingDice/app/src/main/assets';
+const ANDROID_ASSETS =
+  process.argv[2] ||
+  process.env.LOOPING_DICE_ASSETS ||
+  path.resolve('../LoopingDice/app/src/main/assets');
 const OUTPUT_PATH = path.resolve('src/data/campaign.json');
 
 // Exact pack ordering from LevelMetadata.kt

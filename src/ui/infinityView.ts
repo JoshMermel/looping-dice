@@ -26,7 +26,22 @@ import {
   getRecentInfinityEntries,
   pushRecentInfinityEntry,
 } from '../storage';
-import { UI_ICONS, createThemeToggleButton, el, showModal, svgIcon } from './dom';
+import {
+  UI_ICONS,
+  createBackButton,
+  createThemeToggleButton,
+  el,
+  showModal,
+  svgIcon,
+} from './dom';
+
+export function launchRandomInfinity(replace = false): void {
+  const params = feelingLucky();
+  const encoded = serializeRandomLevelParams(params);
+  const seed = generateSeed();
+  pushRecentInfinityEntry(encoded, seed);
+  navigate({ view: 'infinity-play', encodedParams: encoded, seed }, replace);
+}
 
 export function mountInfinityView(root: HTMLElement): () => void {
   const initial = feelingLucky();
@@ -107,17 +122,7 @@ export function mountInfinityView(root: HTMLElement): () => void {
       el(
         'div',
         { className: 'topbar-left' },
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'icon-btn',
-            title: 'Back to Level Select',
-            'aria-label': 'Back',
-            onClick: () => goBack({ view: 'home' }),
-          },
-          svgIcon(UI_ICONS.back),
-        ),
+        createBackButton(() => goBack({ view: 'home' }), 'Back to Level Select'),
         el('h1', { className: 'topbar-title' }, 'Infinity Builder'),
       ),
       el(
@@ -389,9 +394,7 @@ export function mountInfinityView(root: HTMLElement): () => void {
     {
       type: 'button',
       className: 'btn btn-secondary btn-lg',
-      onClick: () => {
-        launchLevel(feelingLucky());
-      },
+      onClick: () => launchRandomInfinity(),
     },
     "I'm feeling lucky",
   );

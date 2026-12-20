@@ -1,5 +1,6 @@
 import {
   ThemeMode,
+  UNLIMITED_MOVES,
   computeStars,
   pluralizedMoves,
   starString,
@@ -11,13 +12,13 @@ import { getHighscore, setHighscore } from '../../storage';
 import { cycleTheme, onThemeChange } from '../../theme';
 import { ModalAction, UI_ICONS, el, showModal, svgIcon } from '../dom';
 
-export interface WinSummaryState {
+interface WinSummaryState {
   scoreSummary: string;
   earnedStars: number;
   nextTargetText: string;
 }
 
-export interface GameplayDialogsOptions {
+interface GameplayDialogsOptions {
   params: GameplayParams;
   isInfinity: boolean;
   seed?: string;
@@ -31,12 +32,34 @@ export interface GameplayDialogsOptions {
   onNewRandomLevel?: () => void;
 }
 
-export interface GameplayDialogsController {
+interface GameplayDialogsController {
   recordAndOpenWin: (numMoves: number) => void;
   reopenLastWin: () => void;
   clearLastWin: () => void;
   hasLastWin: () => boolean;
   openHelp: () => void;
+}
+
+function nextStarTargetMessage(
+  bestMoves: number | null,
+  fourStar: number,
+  threeStar: number,
+  twoStar: number,
+  isInfinity: boolean,
+): string {
+  if (bestMoves === null) {
+    return 'Win in any number of moves to earn a star.';
+  }
+  if (bestMoves <= fourStar) {
+    return isInfinity ? 'Nice solve!' : "You've earned all possible stars!";
+  }
+  if (bestMoves <= threeStar) {
+    return `Win in ${pluralizedMoves(fourStar)} for a perfect score.`;
+  }
+  if (bestMoves <= twoStar) {
+    return `Win in ${pluralizedMoves(threeStar)} to earn three stars.`;
+  }
+  return `Win in ${pluralizedMoves(twoStar)} to earn two stars.`;
 }
 
 export function createGameplayDialogs(
@@ -106,9 +129,9 @@ export function createGameplayDialogs(
   };
 
   const recordAndOpenWin = (numMoves: number) => {
-    const fourStar = params.fourStar ?? 1_000_000;
-    const threeStar = params.threeStar ?? 1_000_000;
-    const twoStar = params.twoStar ?? 1_000_000;
+    const fourStar = params.fourStar ?? UNLIMITED_MOVES;
+    const threeStar = params.threeStar ?? UNLIMITED_MOVES;
+    const twoStar = params.twoStar ?? UNLIMITED_MOVES;
 
     const oldHighscore = getHighscore(params.id);
     let scoreSummary: string;
@@ -124,19 +147,13 @@ export function createGameplayDialogs(
 
     const earnedStars = computeStars(numMoves, fourStar, threeStar, twoStar);
     const bestEver = oldHighscore === null ? numMoves : Math.min(oldHighscore, numMoves);
-
-    let nextTargetText: string;
-    if (bestEver <= fourStar) {
-      nextTargetText = isInfinity
-        ? 'Nice solve!'
-        : "You've earned all possible stars!";
-    } else if (bestEver <= threeStar) {
-      nextTargetText = `Win in ${pluralizedMoves(fourStar)} for a perfect score.`;
-    } else if (bestEver <= twoStar) {
-      nextTargetText = `Win in ${pluralizedMoves(threeStar)} to earn three stars.`;
-    } else {
-      nextTargetText = `Win in ${pluralizedMoves(twoStar)} to earn two stars.`;
-    }
+    const nextTargetText = nextStarTargetMessage(
+      bestEver,
+      fourStar,
+      threeStar,
+      twoStar,
+      isInfinity,
+    );
 
     lastWinState = { scoreSummary, earnedStars, nextTargetText };
     showWinModal(lastWinState);
@@ -144,13 +161,12 @@ export function createGameplayDialogs(
 
   const openHelp = () => {
     const hs = getHighscore(params.id);
-    const fourStar = params.fourStar ?? 1_000_000;
-    const threeStar = params.threeStar ?? 1_000_000;
-    const twoStar = params.twoStar ?? 1_000_000;
+    const fourStar = params.fourStar ?? UNLIMITED_MOVES;
+    const threeStar = params.threeStar ?? UNLIMITED_MOVES;
+    const twoStar = params.twoStar ?? UNLIMITED_MOVES;
 
-    const bodyNodes: HTMLElement[] = [
-      el('p', { className: 'help-rules' }, options.getHelpText(options.getTheme())),
-    ];
+    const helpRulesEl = el('p', { className: 'help-rules' }, options.getHelpText(options.getTheme()));
+    const bodyNodes: HTMLElement[] = [helpRulesEl];
 
     if (isInfinity && options.seed) {
       bodyNodes.push(
@@ -172,19 +188,13 @@ export function createGameplayDialogs(
           ),
         );
       }
-      let starMsg: string;
-      if (hs === null) {
-        starMsg = 'Win in any number of moves to earn a star.';
-      } else if (hs > twoStar) {
-        starMsg = `Win in ${pluralizedMoves(twoStar)} to earn two stars.`;
-      } else if (hs > threeStar) {
-        starMsg = `Win in ${pluralizedMoves(threeStar)} to earn three stars.`;
-      } else if (hs > fourStar) {
-        starMsg = `Win in ${pluralizedMoves(fourStar)} for a perfect score.`;
-      } else {
-        starMsg = "You've earned all possible stars!";
-      }
-      bodyNodes.push(el('p', { className: 'help-stars-msg' }, starMsg));
+      bodyNodes.push(
+        el(
+          'p',
+          { className: 'help-stars-msg' },
+          nextStarTargetMessage(hs, fourStar, threeStar, twoStar, false),
+        ),
+      );
     }
 
     const modalSoundBtn = el('button', {
@@ -207,6 +217,7 @@ export function createGameplayDialogs(
       onClick: () => cycleTheme(),
     });
     const syncModalTheme = (resolved: ThemeMode) => {
+      helpRulesEl.textContent = options.getHelpText(resolved);
       modalThemeBtn.replaceChildren(
         svgIcon(resolved === 'dark' ? UI_ICONS.sun : UI_ICONS.moon, 18),
         el('span', null, resolved === 'dark' ? 'Theme: Dark' : 'Theme: Light'),

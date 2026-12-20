@@ -14,10 +14,6 @@ export function getResolvedTheme(): ThemeMode {
   return currentPref === 'system' ? systemTheme() : currentPref;
 }
 
-export function getThemePref(): ThemePreference {
-  return currentPref;
-}
-
 function applyTheme(): void {
   const resolved = getResolvedTheme();
   document.documentElement.dataset.theme = resolved;

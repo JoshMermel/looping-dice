@@ -53,7 +53,7 @@ export const ALL_MODES: readonly Mode[] = Object.values(Mode);
 export const ALL_COLOR_SCHEMES: readonly ColorScheme[] = Object.values(ColorScheme);
 export const ALL_DENSITIES: readonly Density[] = Object.values(Density);
 
-export function modeHasSpecialColor(m: Mode): boolean {
+function modeHasSpecialColor(m: Mode): boolean {
   return (
     m === Mode.DYNAMIC ||
     m === Mode.BANDAGED ||

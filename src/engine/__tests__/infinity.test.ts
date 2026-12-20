@@ -174,4 +174,42 @@ describe('Infinity mode generator', () => {
       }
     }
   });
+
+  it('restores saved Infinity boards only when savedRules matches the factory signature', () => {
+    const params: RandomLevelParams = {
+      numRows: 3,
+      numCols: 3,
+      colorScheme: ALL_COLOR_SCHEMES[0],
+      rowMode: Mode.CAROUSEL,
+      colMode: Mode.CAROUSEL,
+      rowDepth: null,
+      colDepth: null,
+      density: null,
+      blockedRows: null,
+      blockedCols: null,
+    };
+    const base = generateRandomLevel(params, 'rules_check_seed');
+    const customInitial = ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
+    const customGoal = ['8', '7', '6', '5', '4', '3', '2', '1', '0'];
+
+    const restored = generateRandomLevel(
+      params,
+      'rules_check_seed',
+      customInitial,
+      customGoal,
+      base.moveFactory.ruleSignature(),
+    );
+    expect(restored.initial).toEqual(customInitial);
+    expect(restored.goal).toEqual(customGoal);
+
+    const rejected = generateRandomLevel(
+      params,
+      'rules_check_seed',
+      customInitial,
+      customGoal,
+      'GEAR|GEAR|NONE',
+    );
+    expect(rejected.initial).toEqual(base.initial);
+    expect(rejected.goal).toEqual(base.goal);
+  });
 });

@@ -1,4 +1,5 @@
 import { GameCellConfiguration, parseCellConfig } from './cellConfig';
+import { mod } from './types';
 
 export class GameCell {
   x: number;
@@ -90,9 +91,9 @@ export class GameCell {
     return cloned;
   }
 
-  finalize(numRows: number, numCols: number): void {
-    this.x = (((this.x + this.offsetX) % numCols) + numCols) % numCols;
-    this.y = (((this.y + this.offsetY) % numRows) + numRows) % numRows;
+  finalize(): void {
+    this.x = mod(Math.round(this.x + this.offsetX), this.numCols);
+    this.y = mod(Math.round(this.y + this.offsetY), this.numRows);
     this.offsetX = 0;
     this.offsetY = 0;
   }

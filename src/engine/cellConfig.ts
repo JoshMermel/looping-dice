@@ -16,7 +16,18 @@ export interface GameCellConfiguration {
   numPips: number;
 }
 
-export function parseCellConfig(id: string): GameCellConfiguration {
+const cellConfigCache = new Map<string, Readonly<GameCellConfiguration>>();
+
+export function parseCellConfig(id: string): Readonly<GameCellConfiguration> {
+  const cached = cellConfigCache.get(id);
+  if (cached) return cached;
+
+  const config = computeCellConfig(id);
+  cellConfigCache.set(id, config);
+  return config;
+}
+
+function computeCellConfig(id: string): GameCellConfiguration {
   if (isNumeric(id)) {
     const num = Number.parseInt(id, 10);
     return {

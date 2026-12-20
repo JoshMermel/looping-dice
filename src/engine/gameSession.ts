@@ -12,7 +12,7 @@ import {
 import { Axis, Direction, sameElements } from './types';
 
 export const ECCENTRICITY_THRESHOLD = 0.06;
-export const PREVIEW_PROGRESS = 0.16;
+const PREVIEW_PROGRESS = 0.16;
 
 export interface GameplayParams {
   id: string;
@@ -55,7 +55,7 @@ function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
   return true;
 }
 
-export interface SessionCallbacks {
+interface SessionCallbacks {
   onStateChange?: () => void;
   onMove?: (kind: 'move' | 'undo' | 'redo' | 'blocked') => void;
   onWin?: (numMoves: number) => void;
@@ -290,12 +290,7 @@ export class GameSession {
     this.callbacks.onStateChange?.();
   }
 
-  setPreview(
-    axis: Axis,
-    direction: Direction,
-    offset: number,
-    _progress = PREVIEW_PROGRESS,
-  ): void {
+  setPreview(axis: Axis, direction: Direction, offset: number): void {
     const key = `${axis}:${direction}:${offset}`;
     if (!this.previewCache || this.previewCache.key !== key) {
       const board = this.future.copy();

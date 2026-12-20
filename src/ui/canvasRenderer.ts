@@ -2,9 +2,9 @@ import { ThemeMode } from '../data/strings';
 import { GameBoard } from '../engine/board';
 import { GameCell } from '../engine/cell';
 import { ECCENTRICITY_THRESHOLD } from '../engine/gameSession';
-import { Bounds, boundsHeight, boundsWidth } from '../engine/types';
+import { Bounds, boundsHeight, boundsWidth, mod } from '../engine/types';
 
-export interface Palette {
+interface Palette {
   cellColors: [string, string, string, string, string, string];
   pipColor: string;
   bondColor: string;
@@ -12,7 +12,7 @@ export interface Palette {
   legendBackground: string;
 }
 
-export const LIGHT_PALETTE: Palette = {
+const LIGHT_PALETTE: Palette = {
   cellColors: ['#FF4242', '#A691AE', '#235FA4', '#6FDE6E', '#000000', '#E8F086'],
   pipColor: '#FFFFFF',
   bondColor: '#000000',
@@ -20,7 +20,7 @@ export const LIGHT_PALETTE: Palette = {
   legendBackground: '#F5F0F0',
 };
 
-export const DARK_PALETTE: Palette = {
+const DARK_PALETTE: Palette = {
   cellColors: ['#FF4242', '#A691AE', '#235FA4', '#6FDE6E', '#FFFFFF', '#E8F086'],
   pipColor: '#2E2C27',
   bondColor: '#FFFFFF',
@@ -28,7 +28,7 @@ export const DARK_PALETTE: Palette = {
   legendBackground: '#0E1717',
 };
 
-export function getPalette(theme: ThemeMode): Palette {
+function getPalette(theme: ThemeMode): Palette {
   return theme === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
 }
 
@@ -97,10 +97,6 @@ const PIP_OFFSETS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
   ],
 ];
 
-function modFloat(value: number, modulus: number): number {
-  return ((value % modulus) + modulus) % modulus;
-}
-
 export function computeBoardBounds(
   containerWidth: number,
   containerHeight: number,
@@ -162,17 +158,18 @@ function drawIcon(
   ctx.restore();
 }
 
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
 function drawLineClamped(
   ctx: CanvasRenderingContext2D,
   x0: number,
   y0: number,
   x1: number,
   y1: number,
-  strokeWidth: number,
   bounds: Bounds,
-  color: string,
 ): void {
-  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const bx0 = clamp(x0, bounds.left, bounds.right);
   const bx1 = clamp(x1, bounds.left, bounds.right);
   const by0 = clamp(y0, bounds.top, bounds.bottom);
@@ -185,15 +182,10 @@ function drawLineClamped(
   if (y1 !== by1) diffs++;
 
   if (diffs < 2) {
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = strokeWidth;
-    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(bx0, by0);
     ctx.lineTo(bx1, by1);
     ctx.stroke();
-    ctx.restore();
   }
 }
 
@@ -238,18 +230,15 @@ function drawCellInstance(
   const { config } = cell;
   const isSquare = config.isEnabler || config.isFixed || config.isHeavy;
 
-  // Draw cell background and clip symbols to the cell's true full-size shape
-  // (intersected with the outer board clip set by renderBoard).
-  ctx.save();
+  // Draw cell background (outer board clip in renderBoard handles seam slicing;
+  // all pips and icons sit comfortably inside the cell boundary without per-cell clipping).
+  ctx.fillStyle = palette.cellColors[config.color] ?? palette.cellColors[0];
   if (isSquare) {
-    ctx.beginPath();
-    ctx.rect(left, top, fullW, fullH);
+    ctx.fillRect(left, top, fullW, fullH);
   } else {
     buildRoundedRectPath(ctx, left, top, fullW, fullH, fullH / 4);
+    ctx.fill();
   }
-  ctx.fillStyle = palette.cellColors[config.color] ?? palette.cellColors[0];
-  ctx.fill();
-  ctx.clip();
 
   if (cell.shouldDrawKey) {
     drawIcon(ctx, 'key', left, top, right, bottom, palette.pipColor);
@@ -291,8 +280,6 @@ function drawCellInstance(
     }
   }
 
-  ctx.restore();
-
   // Bonds extend across the padding gap into neighboring cells, clipped to board bounds
   if (
     config.hasBondUp ||
@@ -303,20 +290,24 @@ function drawCellInstance(
     const pipX = (right + left) / 2;
     const pipY = (bottom + top) / 2;
     const bondLen = fullH + padding;
-    const stroke = fullW / 6;
 
+    ctx.save();
+    ctx.strokeStyle = palette.bondColor;
+    ctx.lineWidth = fullW / 6;
+    ctx.lineCap = 'round';
     if (config.hasBondUp) {
-      drawLineClamped(ctx, pipX, pipY, pipX, pipY - bondLen, stroke, bounds, palette.bondColor);
+      drawLineClamped(ctx, pipX, pipY, pipX, pipY - bondLen, bounds);
     }
     if (config.hasBondDown) {
-      drawLineClamped(ctx, pipX, pipY, pipX, pipY + bondLen, stroke, bounds, palette.bondColor);
+      drawLineClamped(ctx, pipX, pipY, pipX, pipY + bondLen, bounds);
     }
     if (config.hasBondLeft) {
-      drawLineClamped(ctx, pipX, pipY, pipX - bondLen, pipY, stroke, bounds, palette.bondColor);
+      drawLineClamped(ctx, pipX, pipY, pipX - bondLen, pipY, bounds);
     }
     if (config.hasBondRight) {
-      drawLineClamped(ctx, pipX, pipY, pipX + bondLen, pipY, stroke, bounds, palette.bondColor);
+      drawLineClamped(ctx, pipX, pipY, pipX + bondLen, pipY, bounds);
     }
+    ctx.restore();
   }
 }
 
@@ -332,8 +323,8 @@ function drawCell(
 
   // Normalize position into [0, numCols) x [0, numRows) so multi-cell shifts
   // (e.g. Lightning moves on 2x2/3x3 boards) always wrap cleanly across the seam.
-  const ux = modFloat(cell.x + cell.offsetX, cell.numCols);
-  const uy = modFloat(cell.y + cell.offsetY, cell.numRows);
+  const ux = mod(cell.x + cell.offsetX, cell.numCols);
+  const uy = mod(cell.y + cell.offsetY, cell.numRows);
 
   const left = (w * ux) / cell.numCols + padding + bounds.left;
   const right = (w * (ux + 1)) / cell.numCols - padding + bounds.left;

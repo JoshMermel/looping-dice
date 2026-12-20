@@ -1,14 +1,17 @@
 export type ThemeMode = 'light' | 'dark';
 
+/** Sentinel star threshold for Infinity levels (which have no par move limit). */
+export const UNLIMITED_MOVES = 1_000_000;
+
 export function pluralizedMoves(num: number): string {
   return num === 1 ? '1 move' : `${num} moves`;
 }
 
-export function pluralizedRows(num: number): string {
+function pluralizedRows(num: number): string {
   return num === 1 ? '1 row' : `${num} rows`;
 }
 
-export function pluralizedCols(num: number): string {
+function pluralizedCols(num: number): string {
   return num === 1 ? '1 col' : `${num} cols`;
 }
 
@@ -95,7 +98,7 @@ export function validatorHelpText(
   const fixedColor = theme === 'dark' ? 'white' : 'black';
   switch (validatorId) {
     case 'ARROWS':
-      return 'Dice containing arrows can only move in some directions.';
+      return 'Dice containing arrows can only move in some directions';
     case 'DYNAMIC':
       return `Moves cannot push ${fixedColor} dice off the edge of the board`;
     case 'ENABLER':

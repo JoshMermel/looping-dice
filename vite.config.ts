@@ -13,7 +13,7 @@ export default defineConfig({
         name: 'Looping Dice',
         short_name: 'Looping Dice',
         description:
-          'A toroidal grid puzzle game with 423 handcrafted levels and an endless level generator.',
+          'A toroidal grid puzzle game with hundreds of handcrafted levels and an endless level generator.',
         theme_color: '#2e2c27',
         background_color: '#2e2c27',
         display: 'standalone',

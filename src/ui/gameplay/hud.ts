@@ -1,5 +1,6 @@
 import {
   ThemeMode,
+  UNLIMITED_MOVES,
   computeStars,
   getTutorialText,
   starString,
@@ -9,6 +10,7 @@ import { navigate } from '../../router';
 import { getHighscore } from '../../storage';
 import {
   UI_ICONS,
+  createBackButton,
   createSoundToggleButton,
   createThemeToggleButton,
   el,
@@ -24,7 +26,7 @@ interface ActionSpec {
   onClick: () => void;
 }
 
-export interface GameplayHudOptions {
+interface GameplayHudOptions {
   params: GameplayParams;
   isInfinity: boolean;
   seed?: string;
@@ -42,7 +44,7 @@ export interface GameplayHudOptions {
   onNewRandomLevel?: () => void;
 }
 
-export interface GameplayControlState {
+interface GameplayControlState {
   numMoves: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -50,7 +52,7 @@ export interface GameplayControlState {
   complete: boolean;
 }
 
-export interface GameplayHudController {
+interface GameplayHudController {
   toolbar: HTMLElement;
   rightHudPanel: HTMLElement;
   goalCanvas: HTMLCanvasElement;
@@ -203,17 +205,7 @@ export function createGameplayHud(options: GameplayHudOptions): GameplayHudContr
       el(
         'div',
         { className: 'topbar-left' },
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'icon-btn',
-            title: 'Back',
-            'aria-label': 'Back',
-            onClick: options.onBack,
-          },
-          svgIcon(UI_ICONS.back),
-        ),
+        createBackButton(options.onBack),
         sidebarToggleBtn,
         el('h1', { className: 'topbar-title' }, `#${params.displayId}`),
         subtitleText
@@ -369,9 +361,9 @@ export function createGameplayHud(options: GameplayHudOptions): GameplayHudContr
     if (hs !== null) {
       const stars = computeStars(
         hs,
-        params.fourStar ?? 1_000_000,
-        params.threeStar ?? 1_000_000,
-        params.twoStar ?? 1_000_000,
+        params.fourStar ?? UNLIMITED_MOVES,
+        params.threeStar ?? UNLIMITED_MOVES,
+        params.twoStar ?? UNLIMITED_MOVES,
       );
       hudBadgeRowEl.appendChild(
         el('span', { className: 'hud-earned-stars' }, starString(stars)),

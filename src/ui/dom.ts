@@ -2,7 +2,7 @@ import { ThemeMode } from '../data/strings';
 import { isSoundEnabled, onSoundChange, toggleSound } from '../sound';
 import { cycleTheme, getResolvedTheme, onThemeChange } from '../theme';
 
-export type Child = Node | string | number | null | undefined | false;
+type Child = Node | string | number | null | undefined | false;
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -68,6 +68,23 @@ export const UI_ICONS = {
   soundOff: 'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z',
   sidebar: 'M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2zm6 14H5V5h4v14zm10 0h-8V5h8v14z',
 } as const;
+
+export function createBackButton(
+  onClick: () => void,
+  title = 'Back',
+): HTMLButtonElement {
+  return el(
+    'button',
+    {
+      type: 'button',
+      className: 'icon-btn',
+      title,
+      'aria-label': 'Back',
+      onClick,
+    },
+    svgIcon(UI_ICONS.back),
+  );
+}
 
 export function createSoundToggleButton(): {
   button: HTMLButtonElement;
@@ -139,7 +156,7 @@ export interface ModalAction {
   onClick: () => void;
 }
 
-export interface ModalOptions {
+interface ModalOptions {
   title: string;
   body: Child[];
   actions: ModalAction[];
@@ -156,13 +173,21 @@ export function isModalOpen(): boolean {
   return activeModalCleanup !== null;
 }
 
+let modalIdCounter = 0;
+
 export function showModal(options: ModalOptions): () => void {
   closeActiveModal();
 
   const previouslyFocused =
     document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-  const overlay = el('div', { className: 'modal-overlay', role: 'dialog', 'aria-modal': 'true' });
+  const titleId = `modal-title-${++modalIdCounter}`;
+  const overlay = el('div', {
+    className: 'modal-overlay',
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-labelledby': titleId,
+  });
 
   const close = () => {
     overlay.remove();
@@ -180,6 +205,22 @@ export function showModal(options: ModalOptions): () => void {
     if (e.key === 'Escape') {
       e.preventDefault();
       close();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusables = [...card.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )];
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !card.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   };
 
@@ -206,7 +247,7 @@ export function showModal(options: ModalOptions): () => void {
   const card = el(
     'div',
     { className: 'modal-card' },
-    el('h2', { className: 'modal-title' }, options.title),
+    el('h2', { id: titleId, className: 'modal-title' }, options.title),
     el('div', { className: 'modal-body' }, ...options.body),
     el('div', { className: 'modal-actions' }, ...actionButtons),
   );

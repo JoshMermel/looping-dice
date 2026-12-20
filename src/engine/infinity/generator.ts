@@ -1,27 +1,11 @@
-import { validatorHelpText } from '../../data/strings';
+import { UNLIMITED_MOVES } from '../../data/strings';
 import { GameBoard } from '../board';
 import { GameplayParams } from '../gameSession';
-import {
-  BandagedMoveEffect,
-  BasicMoveEffect,
-  CarouselMoveEffect,
-  GearMoveEffect,
-  LightningMoveEffect,
-  MoveEffect,
-  WideMoveEffect,
-  makeMoveEffectMetadata,
-  makeWideMoveEffectMetadata,
-} from '../moveEffects';
+import { MoveEffect, makeMoveEffect } from '../moveEffects';
 import { MoveFactory } from '../moveFactory';
 import { LegalMove, Move, isLegalMove } from '../moves';
 import { Axis, Direction } from '../types';
-import {
-  ArrowsValidator,
-  DynamicBlockingValidator,
-  EnablerValidator,
-  MoveValidator,
-  StaticCellsValidator,
-} from '../validators';
+import { MoveValidator, makeMoveValidator } from '../validators';
 import { addBonds } from './bandaged';
 import {
   ColorScheme,
@@ -62,39 +46,31 @@ function fromRandomMoveEffect(
 ): MoveEffect {
   switch (mode) {
     case Mode.GEAR:
-      return new GearMoveEffect(axis, makeMoveEffectMetadata('GEAR', axis));
     case Mode.CAROUSEL:
-      return new CarouselMoveEffect(axis, makeMoveEffectMetadata('CAROUSEL', axis));
     case Mode.LIGHTNING:
-      return new LightningMoveEffect(axis, makeMoveEffectMetadata('LIGHTNING', axis));
     case Mode.BANDAGED:
-      return new BandagedMoveEffect(axis, makeMoveEffectMetadata('BANDAGED', axis));
+      return makeMoveEffect(mode, axis);
     case Mode.STATIC:
-    case Mode.WIDE: {
-      const d = depth ?? 1;
-      return new WideMoveEffect(axis, d, makeWideMoveEffectMetadata(d, axis));
-    }
+    case Mode.WIDE:
+      return makeMoveEffect(`WIDE ${depth ?? 1}`, axis);
     default:
-      return new BasicMoveEffect(axis, makeMoveEffectMetadata('BASIC', axis));
+      return makeMoveEffect('BASIC', axis);
   }
 }
 
 function fromRandomValidator(mode: Mode): MoveValidator {
   switch (mode) {
     case Mode.ARROWS:
-      return new ArrowsValidator((theme) => validatorHelpText('ARROWS', theme));
     case Mode.DYNAMIC:
-      return new DynamicBlockingValidator((theme) => validatorHelpText('DYNAMIC', theme));
     case Mode.ENABLER:
-      return new EnablerValidator((theme) => validatorHelpText('ENABLER', theme));
     case Mode.STATIC:
-      return new StaticCellsValidator((theme) => validatorHelpText('STATIC', theme));
+      return makeMoveValidator(mode);
     default:
-      return new MoveValidator('');
+      return makeMoveValidator('NONE');
   }
 }
 
-export function generateBicolorGoal(
+function generateBicolorGoal(
   numRows: number,
   numCols: number,
   rng: Rng = Math.random,
@@ -111,7 +87,7 @@ export function generateBicolorGoal(
   );
 }
 
-export function generateSpeckledGoal(
+function generateSpeckledGoal(
   numRows: number,
   numCols: number,
   indicesToAvoid: Set<number>,
@@ -133,7 +109,7 @@ export function generateSpeckledGoal(
   return board;
 }
 
-export function generateUniqueGoal(numRows: number, numCols: number): number[] {
+function generateUniqueGoal(numRows: number, numCols: number): number[] {
   const out: number[] = [];
   for (let i = 0; i <= 35; i++) {
     if (i < numRows * 6 && i % 6 < numCols) {
@@ -143,7 +119,7 @@ export function generateUniqueGoal(numRows: number, numCols: number): number[] {
   return out;
 }
 
-export function generateColumnsGoal(numRows: number, numCols: number): number[] {
+function generateColumnsGoal(numRows: number, numCols: number): number[] {
   const out: number[] = [];
   for (let i = 0; i <= 47; i++) {
     if (i < numRows * 6 && i % 6 < numCols) {
@@ -423,12 +399,28 @@ function randomLegalMove(
   factory: MoveFactory,
   rng: Rng,
 ): LegalMove | null {
+  // Fast path: sample a random axis/direction/offset directly to avoid allocating all 2*(R+C) moves.
+  const totalSlots = 2 * (board.numRows + board.numCols);
+  for (let tries = 0; tries < 10; tries++) {
+    const slot = randInt(0, totalSlots, rng);
+    const dir = slot % 2 === 0 ? Direction.FORWARD : Direction.BACKWARD;
+    const lane = Math.floor(slot / 2);
+    const move =
+      lane < board.numRows
+        ? factory.makeMove(Axis.HORIZONTAL, dir, lane, board)
+        : factory.makeMove(Axis.VERTICAL, dir, lane - board.numRows, board);
+    if (isLegalMove(move)) {
+      return move;
+    }
+  }
+
+  // Fallback for heavily constrained boards where few moves are legal.
   const legalList = uniqueLegalMoves(board, factory);
   if (legalList.length === 0) return null;
   return legalList[randInt(0, legalList.length, rng)];
 }
 
-export function scrambleBoard(
+function scrambleBoard(
   solved: readonly string[],
   factory: MoveFactory,
   numRows: number,
@@ -534,6 +526,7 @@ export function generateRandomLevel(
   seed?: string,
   savedInitial?: string[],
   savedGoal?: string[],
+  savedRules?: string,
 ): GameplayParams {
   const effectiveSeed = seed || generateSeed();
   const rng = createRng(effectiveSeed);
@@ -552,7 +545,11 @@ export function generateRandomLevel(
   const factory = new MoveFactory(rowEffect, colEffect, validator);
   const id = infinityLevelId(options, effectiveSeed);
 
-  if (savedInitial && savedGoal) {
+  if (
+    savedInitial &&
+    savedGoal &&
+    (savedRules === undefined || savedRules === factory.ruleSignature())
+  ) {
     return {
       id,
       displayId: '∞',
@@ -562,9 +559,9 @@ export function generateRandomLevel(
       initial: savedInitial,
       goal: savedGoal,
       tutorialText: '',
-      fourStar: 1_000_000,
-      threeStar: 1_000_000,
-      twoStar: 1_000_000,
+      fourStar: UNLIMITED_MOVES,
+      threeStar: UNLIMITED_MOVES,
+      twoStar: UNLIMITED_MOVES,
       next: null,
     };
   }
@@ -594,9 +591,9 @@ export function generateRandomLevel(
     initial,
     goal,
     tutorialText: '',
-    fourStar: 1_000_000,
-    threeStar: 1_000_000,
-    twoStar: 1_000_000,
+    fourStar: UNLIMITED_MOVES,
+    threeStar: UNLIMITED_MOVES,
+    twoStar: UNLIMITED_MOVES,
     next: null,
   };
 }

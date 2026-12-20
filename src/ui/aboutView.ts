@@ -1,5 +1,5 @@
 import { goBack } from '../router';
-import { UI_ICONS, createThemeToggleButton, el, svgIcon } from './dom';
+import { createBackButton, createThemeToggleButton, el } from './dom';
 
 function externalLink(href: string, text: string): HTMLAnchorElement {
   return el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
@@ -18,17 +18,7 @@ export function mountAboutView(root: HTMLElement): () => void {
       el(
         'div',
         { className: 'topbar-left' },
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'icon-btn',
-            title: 'Back to Level Select',
-            'aria-label': 'Back',
-            onClick: () => goBack({ view: 'home' }),
-          },
-          svgIcon(UI_ICONS.back),
-        ),
+        createBackButton(() => goBack({ view: 'home' }), 'Back to Level Select'),
         el('h1', { className: 'topbar-title' }, 'About Looping Dice'),
       ),
       el('div', { className: 'topbar-actions' }, themeBtn),

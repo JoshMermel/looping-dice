@@ -11,16 +11,21 @@ import {
 } from './moves';
 import { Axis, Direction, mod } from './types';
 
-export interface MoveEffectMetadata {
+interface MoveEffectMetadata {
   singleAxisHelpText: string;
   combinedHelpText: string;
 }
 
 export abstract class MoveEffect {
   abstract readonly effectKey: string;
+  protected readonly axis: Axis;
   protected readonly metadata: MoveEffectMetadata;
 
-  constructor(metadata: MoveEffectMetadata = { singleAxisHelpText: '', combinedHelpText: '' }) {
+  constructor(
+    axis: Axis,
+    metadata: MoveEffectMetadata = { singleAxisHelpText: '', combinedHelpText: '' },
+  ) {
+    this.axis = axis;
     this.metadata = metadata;
   }
 
@@ -41,12 +46,6 @@ export abstract class MoveEffect {
 
 export class BasicMoveEffect extends MoveEffect {
   readonly effectKey = 'BASIC';
-  private readonly axis: Axis;
-
-  constructor(axis: Axis, metadata?: MoveEffectMetadata) {
-    super(metadata);
-    this.axis = axis;
-  }
 
   makeMove(direction: Direction, offset: number, board: GameBoard): LegalMove {
     return new BasicMove(this.axis, direction, offset, board.numRows, board.numCols);
@@ -55,12 +54,10 @@ export class BasicMoveEffect extends MoveEffect {
 
 export class WideMoveEffect extends MoveEffect {
   readonly effectKey: string;
-  private readonly axis: Axis;
   readonly depth: number;
 
   constructor(axis: Axis, depth: number, metadata?: MoveEffectMetadata) {
-    super(metadata);
-    this.axis = axis;
+    super(axis, metadata);
     this.depth = depth;
     this.effectKey = `WIDE:${depth}`;
   }
@@ -72,12 +69,6 @@ export class WideMoveEffect extends MoveEffect {
 
 export class GearMoveEffect extends MoveEffect {
   readonly effectKey = 'GEAR';
-  private readonly axis: Axis;
-
-  constructor(axis: Axis, metadata?: MoveEffectMetadata) {
-    super(metadata);
-    this.axis = axis;
-  }
 
   makeMove(direction: Direction, offset: number, board: GameBoard): LegalMove {
     return new GearMove(this.axis, direction, offset, board.numRows, board.numCols);
@@ -86,12 +77,6 @@ export class GearMoveEffect extends MoveEffect {
 
 export class CarouselMoveEffect extends MoveEffect {
   readonly effectKey = 'CAROUSEL';
-  private readonly axis: Axis;
-
-  constructor(axis: Axis, metadata?: MoveEffectMetadata) {
-    super(metadata);
-    this.axis = axis;
-  }
 
   makeMove(direction: Direction, offset: number, board: GameBoard): LegalMove {
     return new CarouselMove(this.axis, direction, offset, board.numRows, board.numCols);
@@ -100,12 +85,6 @@ export class CarouselMoveEffect extends MoveEffect {
 
 export class LightningMoveEffect extends MoveEffect {
   readonly effectKey = 'LIGHTNING';
-  private readonly axis: Axis;
-
-  constructor(axis: Axis, metadata?: MoveEffectMetadata) {
-    super(metadata);
-    this.axis = axis;
-  }
 
   makeMove(direction: Direction, offset: number, board: GameBoard): LegalMove {
     if (
@@ -120,12 +99,6 @@ export class LightningMoveEffect extends MoveEffect {
 
 export class MirrorMoveEffect extends MoveEffect {
   readonly effectKey = 'MIRROR';
-  private readonly axis: Axis;
-
-  constructor(axis: Axis, metadata?: MoveEffectMetadata) {
-    super(metadata);
-    this.axis = axis;
-  }
 
   makeMove(direction: Direction, offset: number, board: GameBoard): LegalMove {
     if (
@@ -140,12 +113,6 @@ export class MirrorMoveEffect extends MoveEffect {
 
 export class BandagedMoveEffect extends MoveEffect {
   readonly effectKey = 'BANDAGED';
-  private readonly axis: Axis;
-
-  constructor(axis: Axis, metadata?: MoveEffectMetadata) {
-    super(metadata);
-    this.axis = axis;
-  }
 
   makeMove(direction: Direction, offset: number, board: GameBoard): LegalMove {
     const [resolvedOffset, depth] = this.applyToBoard(offset, board);
@@ -187,7 +154,7 @@ export class BandagedMoveEffect extends MoveEffect {
   }
 }
 
-export function makeMoveEffectMetadata(id: string, axis: Axis): MoveEffectMetadata {
+function makeMoveEffectMetadata(id: string, axis: Axis): MoveEffectMetadata {
   const entry = MOVE_EFFECT_HELP[id] ?? MOVE_EFFECT_HELP.BASIC;
   return {
     singleAxisHelpText: axis === Axis.HORIZONTAL ? entry.row : entry.col,
@@ -195,7 +162,7 @@ export function makeMoveEffectMetadata(id: string, axis: Axis): MoveEffectMetada
   };
 }
 
-export function makeWideMoveEffectMetadata(depth: number, axis: Axis): MoveEffectMetadata {
+function makeWideMoveEffectMetadata(depth: number, axis: Axis): MoveEffectMetadata {
   const entry = wideMoveEffectHelp(depth);
   return {
     singleAxisHelpText: axis === Axis.HORIZONTAL ? entry.row : entry.col,

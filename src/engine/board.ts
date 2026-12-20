@@ -62,60 +62,50 @@ export class GameBoard {
     return ret;
   }
 
-  rowContainsBondDown(offset: number): boolean {
+  private rowSome(offset: number, pred: (cell: GameCell) => boolean): boolean {
     for (let col = 0; col < this.numCols; col++) {
-      if (this.getCell(offset, col).hasBondDown()) return true;
+      if (pred(this.getCell(offset, col))) return true;
     }
     return false;
+  }
+
+  private colSome(offset: number, pred: (cell: GameCell) => boolean): boolean {
+    for (let row = 0; row < this.numRows; row++) {
+      if (pred(this.getCell(row, offset))) return true;
+    }
+    return false;
+  }
+
+  rowContainsBondDown(offset: number): boolean {
+    return this.rowSome(offset, (c) => c.hasBondDown());
   }
 
   rowContainsBondUp(offset: number): boolean {
-    for (let col = 0; col < this.numCols; col++) {
-      if (this.getCell(offset, col).hasBondUp()) return true;
-    }
-    return false;
+    return this.rowSome(offset, (c) => c.hasBondUp());
   }
 
   colContainsBondLeft(offset: number): boolean {
-    for (let row = 0; row < this.numRows; row++) {
-      if (this.getCell(row, offset).hasBondLeft()) return true;
-    }
-    return false;
+    return this.colSome(offset, (c) => c.hasBondLeft());
   }
 
   colContainsBondRight(offset: number): boolean {
-    for (let row = 0; row < this.numRows; row++) {
-      if (this.getCell(row, offset).hasBondRight()) return true;
-    }
-    return false;
+    return this.colSome(offset, (c) => c.hasBondRight());
   }
 
   rowContainsLightning(offset: number): boolean {
-    for (let col = 0; col < this.numCols; col++) {
-      if (this.getCell(offset, col).isLightning()) return true;
-    }
-    return false;
+    return this.rowSome(offset, (c) => c.isLightning());
   }
 
   colContainsLightning(offset: number): boolean {
-    for (let row = 0; row < this.numRows; row++) {
-      if (this.getCell(row, offset).isLightning()) return true;
-    }
-    return false;
+    return this.colSome(offset, (c) => c.isLightning());
   }
 
   rowContainsMirror(offset: number): boolean {
-    for (let col = 0; col < this.numCols; col++) {
-      if (this.getCell(offset, col).isMirror()) return true;
-    }
-    return false;
+    return this.rowSome(offset, (c) => c.isMirror());
   }
 
   colContainsMirror(offset: number): boolean {
-    for (let row = 0; row < this.numRows; row++) {
-      if (this.getCell(row, offset).isMirror()) return true;
-    }
-    return false;
+    return this.colSome(offset, (c) => c.isMirror());
   }
 
   toArray(): string[] {

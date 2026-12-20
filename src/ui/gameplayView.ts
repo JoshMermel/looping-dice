@@ -25,7 +25,7 @@ import { createGameplayHud } from './gameplay/hud';
 import { createPackRail } from './gameplay/packRail';
 import { attachSwipeController } from './swipeController';
 
-export interface GameplayViewOptions {
+interface GameplayViewOptions {
   params: GameplayParams;
   seed?: string;
   loadSave: boolean;
@@ -51,6 +51,15 @@ export function mountGameplayView(
 
   const persist = () => {
     saveLevel(params.id, session.serialize());
+  };
+
+  const handleReset = () => {
+    const hadProgress = session.numMoves > 0;
+    session.reset();
+    requestDraw();
+    if (hadProgress) {
+      showToast('Level reset — Undo to restore');
+    }
   };
 
   const copyMoves = () => {
@@ -127,14 +136,7 @@ export function mountGameplayView(
     },
     onUndo: () => session.undoMove(performance.now()),
     onRedo: () => session.redoMove(performance.now()),
-    onReset: () => {
-      const hadProgress = session.numMoves > 0;
-      session.reset();
-      requestDraw();
-      if (hadProgress) {
-        showToast('Level reset — Undo to restore');
-      }
-    },
+    onReset: handleReset,
     onOpenHelp: () => dialogs.openHelp(),
     onCopyMoves: copyMoves,
     onCopyLink: copyLink,
@@ -309,7 +311,7 @@ export function mountGameplayView(
     getBounds: () => boardBounds,
     getGridSize: () => ({ numRows: params.numRows, numCols: params.numCols }),
     onPreview: (result) => {
-      session.setPreview(result.axis, result.direction, result.offset, result.progress);
+      session.setPreview(result.axis, result.direction, result.offset);
       drawBoard();
     },
     onCancelPreview: () => {
@@ -346,12 +348,7 @@ export function mountGameplayView(
       session.canReset()
     ) {
       e.preventDefault();
-      const hadProgress = session.numMoves > 0;
-      session.reset();
-      requestDraw();
-      if (hadProgress) {
-        showToast('Level reset — Undo to restore');
-      }
+      handleReset();
     }
   };
   document.addEventListener('keydown', onKeyDown);

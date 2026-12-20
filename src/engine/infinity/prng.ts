@@ -4,7 +4,7 @@ export type Rng = () => number;
  * Deterministic 32-bit PRNG (Mulberry32) seeded from any string.
  * Used so Infinity levels can be reproduced identically from a URL seed.
  */
-export function hashSeed(seed: string): number {
+function hashSeed(seed: string): number {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < seed.length; i++) {
     h ^= seed.charCodeAt(i);

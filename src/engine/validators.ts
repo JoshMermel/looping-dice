@@ -124,7 +124,7 @@ export class CombinedValidator extends MoveValidator {
       validators
         .map((v) => v.helpText(theme))
         .filter((t) => t.length > 0)
-        .join(' and '),
+        .join('\n'),
     );
     this.validators = validators;
     this.validatorKey = validators.map((v) => v.validatorKey).join('+');

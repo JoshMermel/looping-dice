@@ -1,11 +1,10 @@
 import { LevelData, PackData } from './campaign';
+import { EXPERIMENTAL_SOLUTIONS } from './experimentalSolutions';
 import { getTutorialText } from './strings';
-
-/** Temporary playtesting flag: show each experimental puzzle's ID & optimal solution in the info box. */
-const SHOW_DRAFT_SOLUTIONS = false;
 
 interface DraftLevelSpec {
   id: string;
+  displayId?: string;
   opt: number;
   threeStar?: number;
   twoStar?: number;
@@ -17,30 +16,6 @@ interface DraftLevelSpec {
   tutorialText?: string;
   /** Colour pattern the level varies. Hand-written drafts take it from their id. */
   theme?: string;
-  /** Optimal solution path (for verification & local playtest inspection). */
-  moves?: string[];
-}
-
-/**
- * Pinned intro levels come first. The rest are grouped by pattern: patterns are ordered by
- * their average optimal length, and the levels inside a pattern by their own length.
- */
-export function orderDrafts<T extends { id: string; opt: number; theme?: string }>(
-  specs: T[],
-  pinned: string[],
-): T[] {
-  const intros = pinned.map((id) => specs.find((s) => s.id === id)!);
-  const groups = new Map<string, T[]>();
-  for (const s of specs) {
-    if (pinned.includes(s.id)) continue;
-    const theme = s.theme ?? s.id.replace(/^exp_(heavy|mirror)_/, '');
-    groups.set(theme, [...(groups.get(theme) ?? []), s]);
-  }
-  const mean = (list: T[]) => list.reduce((sum, s) => sum + s.opt, 0) / list.length;
-  const ordered = [...groups.entries()]
-    .sort(([a, x], [b, y]) => mean(x) - mean(y) || a.localeCompare(b))
-    .flatMap(([, list]) => list.sort((a, b) => a.opt - b.opt || a.id.localeCompare(b.id)));
-  return [...intros, ...ordered];
 }
 
 function buildLevelFromSpec(
@@ -50,11 +25,19 @@ function buildLevelFromSpec(
   packSlug: string,
   next: string | null,
 ): LevelData {
+  const fourStar = s.opt;
+  const threeStar = s.threeStar ?? s.opt + 2;
+  const twoStar = s.twoStar ?? s.opt + 5;
   let tutorialText = s.tutorialText ?? '';
-  if (SHOW_DRAFT_SOLUTIONS && s.moves && s.moves.length > 0) {
-    const solLine = `[${s.id}]\nOptimal (${s.moves.length}): ${s.moves.join(', ')}`;
-    const baseText = tutorialText ? getTutorialText(tutorialText) : '';
-    tutorialText = baseText ? `${baseText}\n\n${solLine}` : solLine;
+  // Use the bare `import.meta.env.DEV` check so Vite strips EXPERIMENTAL_SOLUTIONS from prod builds.
+  if (import.meta.env.DEV) {
+    const moves = EXPERIMENTAL_SOLUTIONS[s.id];
+    if (moves && moves.length > 0) {
+      const starsLine = `Stars: 4★ ≤ ${fourStar} · 3★ ≤ ${threeStar} · 2★ ≤ ${twoStar}`;
+      const solLine = `[${s.id}]\n${starsLine}\nOptimal (${moves.length}): ${moves.join(', ')}`;
+      const baseText = tutorialText ? getTutorialText(tutorialText) : '';
+      tutorialText = baseText ? `${baseText}\n\n${solLine}` : solLine;
+    }
   }
   return {
     id: s.id,
@@ -62,9 +45,9 @@ function buildLevelFromSpec(
     packTitle,
     packSlug,
     // Draft thresholds based on BFS optimal; revisit after playtesting
-    fourStar: s.opt,
-    threeStar: s.threeStar ?? s.opt + 2,
-    twoStar: s.twoStar ?? s.opt + 5,
+    fourStar,
+    threeStar,
+    twoStar,
     next,
     numRows: s.numRows,
     numCols: s.numCols,
@@ -89,7 +72,7 @@ function buildExperimentalPack(
     const s = specs[i];
     levels[s.id] = buildLevelFromSpec(
       s,
-      `${prefix}${startNumber + i}`,
+      s.displayId ?? `${prefix}${startNumber + i}`,
       title,
       slug,
       i + 1 < specs.length ? specs[i + 1].id : null,
@@ -113,7 +96,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     initial: ['0', '0', '0', 'W 2', 'W 2', '2', '0', '0', '0'],
     goal: ['0', '0', '0', '2', 'W 2', 'W 2', '0', '0', '0'],
     tutorialText: 'heavy_overview_helptext',
-    moves: ['C0', 'R2', 'R1', "C1'"],
   },
   {
     id: 'exp_heavy_2',
@@ -124,7 +106,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     initial: ['W 3', 'W 3', '0', '2', '2', '0', '2', '2', '0'],
     goal: ['W 3', '2', '2', '0', '0', '0', '2', '2', 'W 3'],
     tutorialText: 'heavy_parking_helptext',
-    moves: ['C1', 'R1', "R2'", 'C2', "C1'"],
   },
   {
     id: 'exp_heavy_plus',
@@ -135,7 +116,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 3', '2', '3', '2', '2', '2', '3', '2', 'W 3'],
     goal: ['W 3', 'W 3', '2', '3', '3', '2', '2', '2', '2'],
-    moves: ['R2', "C1'", 'R0', 'C0'],
   },
   {
     id: 'exp_heavy_stack_up',
@@ -146,7 +126,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', '1', '2', '3', 'W 4', 'W 4', '4', '4'],
     goal: ['0', 'W 4', '1', '4', '2', '4', '3', 'W 4'],
-    moves: ['R0', 'C0', 'R0', "C1'", "C1'", "R3'"],
   },
   {
     id: 'exp_heavy_diag_a',
@@ -157,7 +136,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 0', '2', '3', '1', 'W 1', '1', '1', '1', 'W 1'],
     goal: ['W 1', '1', '3', '1', 'W 0', '1', '2', '1', 'W 1'],
-    moves: ["R1'", "C1'", 'R0', 'C1', "R0'", "C0'"],
   },
   {
     id: 'exp_heavy_rotate_center_a',
@@ -168,7 +146,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 3', '3', '3', '3', '3', '1', 'W 2', '3', '3', 'W 2', '1', '3', '3', '3', '3', 'W 3'],
     goal: ['3', '3', '3', 'W 3', '3', 'W 2', '1', '3', '3', '1', 'W 2', '3', 'W 3', '3', '3', '3'],
-    moves: ['R1', 'R3', 'C3', "R0'", "C1'", "R2'"],
   },
   {
     id: 'exp_heavy_ring_a',
@@ -179,7 +156,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', 'W 1', '1', '1', '3', '1', '1', 'W 1', '1', '3', '3', '3'],
     goal: ['1', '1', '3', '1', 'W 1', '3', '1', '1', '3', '1', 'W 1', '3'],
-    moves: ['R0', "C1'", 'R2', "C2'", 'R0', "R3'"],
   },
   {
     id: 'exp_heavy_flag_a',
@@ -190,7 +166,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 0', 'W 1', 'W 2', '3', '0', '1', '2', '3', '0'],
     goal: ['0', '0', 'W 0', '1', 'W 2', '3', 'W 1', '2', '3'],
-    moves: ['C2', "R2'", "C1'", "R0'", "R1'", "R2'"],
   },
   {
     id: 'exp_heavy_tower_a',
@@ -201,7 +176,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', '0', '0', '0', 'W 0', '0', '0', '0', '0', '1', 'W 2', '3'],
     goal: ['0', 'W 0', '0', '0', '1', '0', '0', 'W 2', '0', '0', '3', '0'],
-    moves: ["R1'", "C0'", 'R2', "C1'", 'R0', "R3'"],
   },
   {
     id: 'exp_heavy_icy_river',
@@ -222,7 +196,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
       '0', '0', 'W 2', '0',
       '0', '0', '0', '1',
     ],
-    moves: ['C1', 'R2', 'C3', 'C0', 'R1', 'R0'],
   },
 ];
 
@@ -237,7 +210,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 3', 'W 0', 'W 2', '3', '0', '2'],
     goal: ['W 0', 'W 2', 'W 3', '0', '2', '3'],
-    moves: ['C2', "R1'", 'C0', "R0'", 'C1', "R1'", 'C2', 'R1'],
   },
   {
     id: 'exp_heavy_rotate_180_b',
@@ -248,7 +220,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['3', 'W 3', '0', 'W 3', '3', 'W 1', '0', 'W 1', '2'],
     goal: ['2', 'W 1', '0', 'W 1', '3', 'W 3', '0', 'W 3', '3'],
-    moves: ["R2'", "C1'", "R0'", "C2'", "R0'", "C2'", "R1'", "C0'"],
   },
   {
     id: 'exp_heavy_big_plus_b',
@@ -259,7 +230,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', '1', 'W 1', '1', '3', '1', '3', 'W 3', '3', '1', '3', '1', 'W 1', '1', '1'],
     goal: ['1', '1', '3', '1', '3', '1', 'W 3', 'W 1', 'W 1', '1', '3', '1', '1', '1', '3'],
-    moves: ['C2', 'R4', "R2'", "C1'", 'C2', 'R0', "C1'", "R3'"],
   },
   {
     id: 'exp_heavy_tower_b',
@@ -270,7 +240,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', 'W 0', '0', '0', 'W 0', '0', '0', 'W 0', '0', '1', 'W 2', '3'],
     goal: ['0', 'W 0', '0', '0', '1', '0', '0', 'W 2', '0', 'W 0', '3', 'W 0'],
-    moves: ["R1'", "C0'", 'R2', "C0'", 'C2', "R0'", "C1'", 'R0'],
   },
   {
     id: 'exp_heavy_join_edges_a',
@@ -281,7 +250,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 2', '2', '2', '1', '2', '2', 'W 2', '1', '2', 'W 2', '2', '1', '1', '1', '1', 'W 0'],
     goal: ['1', '1', '1', '2', '1', '1', '2', 'W 2', '1', '2', 'W 2', '2', '2', 'W 2', '2', 'W 0'],
-    moves: ['R0', 'C0', 'R1', 'C2', 'R2', 'R2', "C1'", "R2'"],
   },
   {
     id: 'exp_heavy_bicolor_31_a',
@@ -292,7 +260,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 1', '3', '3', '3', '3', '1', 'W 3', '1', '1', 'W 1', '3', '1', '3', '1', '1', 'W 3'],
     goal: ['3', '3', 'W 3', '3', '3', '3', 'W 3', '3', '1', '1', 'W 1', '1', '1', '1', 'W 1', '1'],
-    moves: ['R2', 'C3', "C0'", 'R3', "R0'", 'C0', 'R3', 'C1'],
   },
   {
     id: 'exp_heavy_swap_stairs_a',
@@ -303,7 +270,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', 'W 1', '1', '1', '1', '2', '1', '2', '2', '2', 'W 2', '2'],
     goal: ['2', '2', '2', '2', 'W 2', '1', '2', 'W 1', '1', '1', '1', '1'],
-    moves: ["R0'", 'C0', "C1'", "C1'", 'R3', 'C0', 'R2', "C2'"],
   },
   {
     id: 'exp_heavy_not_equals_a',
@@ -314,7 +280,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', 'W 2', '1', '2', 'W 2', '2', '1', 'W 2', '1', '2', 'W 2', '2', '1', 'W 2', '1'],
     goal: ['2', 'W 2', '2', '1', '1', '1', 'W 2', 'W 2', 'W 2', '1', '1', '1', '2', 'W 2', '2'],
-    moves: ['C0', 'R3', "C2'", "R1'", 'C0', "C2'", "R3'", 'C2'],
   },
   {
     id: 'exp_heavy_ring',
@@ -335,7 +300,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
       '0', '0', '0', '0',
       'W 1', '0', '0', 'W 1',
     ],
-    moves: ['R1', 'R1', "C0'", 'R1', "C0'", 'C1', "R3'", 'R2', 'C3'],
   },
   {
     id: 'exp_heavy_quad_horizontal_stripe_b',
@@ -346,7 +310,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', 'W 0', '0', '0', 'W 0', '0', '1', 'W 1', '1', '1', 'W 1', '1'],
     goal: ['0', 'W 0', '0', '1', 'W 1', '1', '0', 'W 0', '0', '1', 'W 1', '1'],
-    moves: ['C0', 'C2', 'R1', "R2'", 'C2', "C0'", 'R1', "R2'", 'C2'],
   },
   {
     id: 'exp_heavy_keyhole_3x3_mid',
@@ -357,7 +320,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 2', 'W 0', '2', '2', '2', '2', '2', 'W 3', 'W 2'],
     goal: ['W 2', 'W 3', '2', '2', '2', '2', '2', 'W 0', 'W 2'],
-    moves: ['C0', 'R0', 'C1', 'R2', "C2'", "R1'", 'C0', "R2'", 'C2'],
   },
   {
     id: 'exp_heavy_ring_c_corner',
@@ -368,7 +330,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', 'W 1', '1', '1', 'W 3', '1', '1', 'W 1', '1', '3', 'W 3', '3'],
     goal: ['1', '1', 'W 3', 'W 1', '1', '3', '1', '1', 'W 3', 'W 1', '1', '3'],
-    moves: ['R1', "R0'", 'C2', 'R3', "C0'", "C1'", 'R2', "R1'", 'C2', "R2'"],
   },
   {
     id: 'exp_heavy_swap_stairs_b',
@@ -379,7 +340,6 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', 'W 1', '1', '1', 'W 1', '2', '1', 'W 2', '2', '2', 'W 2', '2'],
     goal: ['W 2', 'W 2', '2', '2', '2', '1', '2', '1', '1', '1', 'W 1', 'W 1'],
-    moves: ['R1', "R2'", "C2'", "C2'", "C0'", 'R0', 'C1', "R3'", "C0'", "C2'"],
   },
 ];
 
@@ -394,7 +354,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 3', 'W 2', '3', 'W 2', '2', '2', '3', '2', 'W 3'],
     goal: ['W 3', '3', 'W 2', '3', 'W 3', '2', 'W 2', '2', '2'],
-    moves: ['R1', "R2'", 'C0', "R2'", 'R0', 'C1', 'R1', 'C0', "R2'"],
   },
   {
     id: 'exp_heavy_triple_stripe_c',
@@ -405,7 +364,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', 'W 1', '1', 'W 2', 'W 2', 'W 2', '3', 'W 3', '3'],
     goal: ['1', 'W 2', '3', 'W 1', 'W 2', 'W 3', '1', 'W 2', '3'],
-    moves: ['R2', 'C0', "R0'", "C1'", "R1'", 'C2', "R2'", 'C0', "R2'", 'C2'],
   },
   {
     id: 'exp_heavy_keyhole_3x3_rows',
@@ -416,7 +374,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 0', 'W 0', '0', '2', '2', '2', '3', 'W 3', 'W 3'],
     goal: ['W 3', 'W 3', '3', '2', '2', '2', '0', 'W 0', 'W 0'],
-    moves: ['C2', 'R2', 'R1', 'C0', 'R2', "C1'", "R0'", "R1'", 'C0', 'C2'],
   },
   {
     id: 'exp_heavy_bicolor_31_c',
@@ -427,7 +384,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 1', '3', '3', '3', '3', '1', 'W 3', '1', '1', 'W 1', '3', '1', '3', '1', '1', 'W 3'],
     goal: ['3', 'W 3', '3', '3', 'W 3', '3', '3', '3', '1', '1', '1', 'W 1', '1', '1', 'W 1', '1'],
-    moves: ['R2', 'C3', "R1'", "C0'", 'R0', 'R2', 'R3', 'C0', 'R3', "C1'"],
   },
   {
     id: 'exp_heavy_quad_stripe',
@@ -448,7 +404,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
       'W 0', '1', '2', '3',
       'W 0', '1', '2', '3',
     ],
-    moves: ["C2'", 'R2', 'C0', "C3'", "R0'", "C3'", "R3'", "C2'", "R3'", 'R2'],
   },
   {
     id: 'exp_heavy_keep_bottom_6w',
@@ -459,7 +414,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 0', '0', '0', '1', 'W 1', '1', '2', '2', 'W 2', 'W 3', 'W 3', 'W 3'],
     goal: ['W 0', '1', '2', '0', 'W 1', '2', '0', '1', 'W 2', 'W 3', 'W 3', 'W 3'],
-    moves: ["R1'", "R0'", 'C1', 'R2', 'C1', "R2'", 'C1', 'R0', "R1'", 'C1', "R1'"],
   },
   {
     id: 'exp_heavy_tall_bicolor_c',
@@ -470,7 +424,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 0', '0', 'W 2', '2', '2', '2', 'W 0', '0', 'W 0', '2'],
     goal: ['0', '2', 'W 0', '2', 'W 0', 'W 2', 'W 0', '2', '0', '2'],
-    moves: ['C1', 'R4', "C1'", "C1'", 'R1', 'R3', 'C0', 'R2', 'R3', 'R4', 'C1'],
   },
   {
     id: 'exp_heavy_make_square_c',
@@ -481,7 +434,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['3', 'W 0', '3', 'W 1', 'W 3', 'W 1', '3', 'W 0', '3'],
     goal: ['3', 'W 1', 'W 1', 'W 0', '3', '3', 'W 0', '3', 'W 3'],
-    moves: ['C0', "R0'", "C2'", 'R1', "C1'", 'R2', "C0'", 'R0', 'C2', "R0'", "R1'", 'C1'],
   },
   {
     id: 'exp_heavy_staircase_sym',
@@ -492,7 +444,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', 'W 0', '0', '1', 'W 1', '1', '3', 'W 3', '3', '1', 'W 1', '1', '0', 'W 0', '0'],
     goal: ['0', 'W 0', '0', 'W 0', '0', '3', '0', 'W 3', '1', '3', '1', 'W 1', '1', 'W 1', '1'],
-    moves: ['C0', 'R1', "R4'", 'C0', "R4'", "C2'", 'R4', "C2'", "R4'", 'C0', 'C2', 'R3'],
   },
   {
     id: 'exp_heavy_not_equals_spine',
@@ -503,7 +454,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', '2', '1', '2', 'W 2', '2', 'W 1', 'W 2', 'W 1', '2', 'W 2', '2', '1', '2', '1'],
     goal: ['2', 'W 2', '2', '1', 'W 1', '1', '2', 'W 2', '2', '1', 'W 1', '1', '2', 'W 2', '2'],
-    moves: ['C0', "R1'", "C2'", 'R0', 'R2', 'C1', 'R3', "C0'", 'R0', "R2'", "C0'", "R1'", "C2'"],
   },
   {
     id: 'exp_heavy_swap_triangles_rot180_b',
@@ -524,7 +474,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
       '3', '3', 'W 0', '2',
       '3', 'W 3', '3', 'W 0',
     ],
-    moves: ['R2', "C0'", "R1'", "C2'", "R2'", 'C1', 'R0', 'C1', 'R1', 'C0', "C3'", "R3'", 'C3'],
   },
   {
     id: 'exp_heavy_stratego_b',
@@ -535,7 +484,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', '3', '2', '0', 'W 3', '2', 'W 0', 'W 3', 'W 2', '0', 'W 3', '2', '0', '3', '2'],
     goal: ['2', '3', '0', '2', 'W 3', '0', 'W 2', 'W 3', 'W 0', '2', 'W 3', '0', '2', '3', '0'],
-    moves: ['R1', "C0'", 'R3', 'C1', 'R0', "C0'", "R0'", 'R2', 'R4', "C1'", "R1'", "R3'", 'C2', 'C2'],
   },
 ];
 
@@ -561,7 +509,6 @@ const HEAVY_GRANDMASTER_SPEC: DraftLevelSpec = {
     'W 0', '1', 'W 2', '3',
     'W 0', '1', '2', 'W 3',
   ],
-  moves: ["R3'", 'C3', "R2'", 'C0', 'R3', "C2'", 'R2', 'C0', 'R0', 'C1', 'R1', "C1'", "C3'", 'R3', 'R3', "R0'", 'C3', "R0'"],
 };
 
 // --- Heavy (Experimental) reserve & comparison pool: HX1–HX12 ---
@@ -575,7 +522,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     initial: ['0', '3', '0', 'W 2', 'W 2', '2', '0', '3', '0'],
     goal: ['0', '3', '0', '2', 'W 2', 'W 2', '0', '3', '0'],
     tutorialText: 'heavy_overview_helptext',
-    moves: ['C0', 'R1', 'C1', 'R2', "C1'"],
   },
   {
     id: 'exp_heavy_aligned_3w',
@@ -586,7 +532,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 3', 'W 0', 'W 2', '3', '0', '2', '3', '0', '2'],
     goal: ['W 0', 'W 2', 'W 3', '0', '2', '3', '0', '2', '3'],
-    moves: ['C2', "C0'", "R0'", "R1'", "R2'", 'C2', "C1'"],
   },
   {
     id: 'exp_heavy_make_columns_sym',
@@ -597,7 +542,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['2', 'W 2', '2', '1', 'W 2', '1', '1', 'W 0', '1', '0', 'W 0', '0'],
     goal: ['2', 'W 0', '1', 'W 2', '0', '1', 'W 2', '0', '1', '2', 'W 0', '1'],
-    moves: ["R0'", "C0'", 'R2', "R0'", 'C2', 'C2', "C0'", "R0'", "R1'"],
   },
   {
     id: 'exp_heavy_keep_bottom_sym',
@@ -608,7 +552,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', 'W 0', '0', '1', 'W 1', '1', '2', 'W 2', '2', '3', 'W 3', '3'],
     goal: ['W 0', 'W 1', 'W 2', '0', '1', '2', '0', '1', '2', '3', 'W 3', '3'],
-    moves: ['R2', 'C2', "R0'", 'C2', 'R2', "R3'", "C1'", 'R1', 'R3'],
   },
   {
     id: 'exp_heavy_bicolor_31_b',
@@ -619,7 +562,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', '3', '3', '3', '3', '1', '3', '1', '1', '1', '3', '1', 'W 3', 'W 1', 'W 1', 'W 3'],
     goal: ['3', 'W 3', '3', '3', '3', '3', '3', 'W 3', 'W 1', '1', '1', '1', '1', '1', 'W 1', '1'],
-    moves: ["R0'", 'C0', "C1'", "R2'", 'C1', 'C1', 'C3', 'C3', 'R0'],
   },
   {
     id: 'exp_heavy_keyhole_3x3_diag',
@@ -630,7 +572,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['W 0', 'W 2', '2', '2', '2', '2', '2', 'W 2', 'W 3'],
     goal: ['W 3', 'W 2', '2', '2', '2', '2', '2', 'W 2', 'W 0'],
-    moves: ["C0'", "R0'", 'C1', "C2'", 'R1', "R2'", "C1'", 'R0', "C0'"],
   },
   {
     id: 'exp_heavy_solo_cell_c',
@@ -641,7 +582,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', '1', 'W 2', 'W 2', 'W 2', 'W 2', '1', '1', 'W 3'],
     goal: ['W 3', '1', '1', 'W 2', 'W 2', 'W 2', 'W 2', '1', '1'],
-    moves: ['R2', 'C1', "R0'", "C2'", 'R1', 'C0', "R1'", "R2'", 'C1', 'C2'],
   },
   {
     id: 'exp_heavy_not_equals_cross',
@@ -652,7 +592,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', '2', '1', '2', 'W 2', '2', 'W 1', 'W 2', 'W 1', '2', 'W 2', '2', '1', '2', '1'],
     goal: ['2', '2', '2', '1', 'W 1', '1', 'W 2', 'W 2', 'W 2', '1', 'W 1', '1', '2', '2', '2'],
-    moves: ['C0', "R0'", 'C0', "C2'", 'R3', 'R2', "C0'", 'R2', 'C1', "R1'", "C2'", 'R3'],
   },
   {
     id: 'exp_heavy_staircase_a',
@@ -663,7 +602,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', 'W 0', '0', '1', 'W 1', '1', '3', 'W 3', '3', '1', 'W 1', '1', '0', 'W 0', '0'],
     goal: ['0', 'W 0', '0', '0', '0', '3', 'W 0', '3', '1', 'W 3', 'W 1', '1', 'W 1', '1', '1'],
-    moves: ['R4', "R2'", 'C0', "R2'", "C2'", "C2'", 'R1', 'R2', "C2'", "C2'", 'R4', "R1'", 'C2'],
   },
   {
     id: 'exp_heavy_swap_triangles_rot180_a',
@@ -684,7 +622,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
       '3', 'W 3', '0', '2',
       '3', '3', 'W 3', '0',
     ],
-    moves: ['R3', "R0'", "R0'", 'C2', 'C0', "R3'", "C1'", "R2'", 'C0', 'C2', 'R1', "C3'", "R0'", "R3'"],
   },
   {
     id: 'exp_heavy_quad_stripe_7w_lframe',
@@ -707,7 +644,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
       'W 0', '1', '2', '3',
       'W 0', '1', '2', '3',
     ],
-    moves: ["C3'", "R2'", "R2'", "C3'", "R3'", "C1'", 'R1', "C0'", "R0'", 'C0', 'C2', "R2'", 'C0', "R0'", 'C3', 'R2', 'R2', 'C2', "R3'", "C1'"],
   },
   {
     id: 'exp_heavy_quad_stripe_7w_anti',
@@ -730,7 +666,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
       'W 0', '1', 'W 2', '3',
       'W 0', 'W 1', '2', '3',
     ],
-    moves: ["R3'", "R3'", "C1'", "R2'", "R1'", "C0'", "R1'", 'C2', 'R2', "R0'", "C3'", 'R0', "C0'", "R3'", "C1'", 'R1', "C1'", 'R0', 'R1', "C3'"],
   },
 ];
 
@@ -745,7 +680,6 @@ const MIRROR_BEGINNER_SPECS: DraftLevelSpec[] = [
     initial: ['2', '0', 'M 0', '0', '2', '2', '3', '3', '3'],
     goal: ['M 0', '0', '0', '2', '2', '2', '3', '3', '3'],
     tutorialText: 'mirror_overview_helptext',
-    moves: ['R0', 'C2', "R1'", "C2'"],
   },
   {
     id: 'exp_mirror_checker4_quad',
@@ -766,7 +700,6 @@ const MIRROR_BEGINNER_SPECS: DraftLevelSpec[] = [
       '2', '2', '0', '0',
       'M 2', '2', '0', 'M 0',
     ],
-    moves: ['R0', 'R3', 'C0', 'C3'],
   },
   {
     id: 'exp_mirror_big_corners_outer',
@@ -789,7 +722,6 @@ const MIRROR_BEGINNER_SPECS: DraftLevelSpec[] = [
       '2', '0', '0', '0', '1',
       'M 2', '2', '0', '1', 'M 1',
     ],
-    moves: ['R0', 'C0', 'C4', 'R4'],
   },
   {
     id: 'exp_mirror_flip_5',
@@ -800,7 +732,6 @@ const MIRROR_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['3', 'M 2', '9', '2', '15', '2', '21', '2', '27', '2'],
     goal: ['27', 'M 2', '21', '2', '15', '2', '9', '2', '3', '2'],
-    moves: ['R0', 'C0', 'R4', 'C1', "R4'"],
   },
   {
     id: 'exp_mirror_center_lock',
@@ -812,7 +743,6 @@ const MIRROR_BEGINNER_SPECS: DraftLevelSpec[] = [
     initial: ['3', '2', 'M 0', '3', 'M 2', '0', '3', '2', '0'],
     goal: ['M 0', '2', '3', '0', 'M 2', '3', '0', '2', '3'],
     tutorialText: 'mirror_reposition_helptext',
-    moves: ['R1', 'C0', 'R0', "C2'", 'R1'],
   },
   {
     id: 'exp_mirror_swap_stairs_a',
@@ -823,7 +753,6 @@ const MIRROR_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['1', '1', '1', '1', 'M 1', '2', '1', 'M 2', '2', '2', '2', '2'],
     goal: ['2', '2', '2', '2', 'M 2', '1', '2', 'M 1', '1', '1', '1', '1'],
-    moves: ['C1', 'R2', 'R1', 'C2', "C0'"],
   },
   {
     id: 'exp_mirror_icy_river_a',
@@ -834,7 +763,6 @@ const MIRROR_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['1', 'M 0', '0', '0', 'M 0', '2', '0', '0', '0', '0', '1', 'M 0', '0', '0', 'M 0', '2'],
     goal: ['2', 'M 0', '0', '0', 'M 0', '1', '0', '0', '0', '0', '2', 'M 0', '0', '0', 'M 0', '1'],
-    moves: ['R3', 'R2', 'C1', 'C0', 'R2', 'R3'],
   },
   {
     id: 'exp_mirror_tri_180_3x3',
@@ -845,7 +773,6 @@ const MIRROR_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['0', '0', 'M 1', '0', 'M 2', '3', 'M 1', '3', '3'],
     goal: ['3', '3', 'M 1', '3', 'M 2', '0', 'M 1', '0', '0'],
-    moves: ['R2', 'R1', 'C1', "C0'", 'R2'],
   },
   {
     id: 'exp_mirror_plus_a',
@@ -856,7 +783,6 @@ const MIRROR_BEGINNER_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['3', '2', '3', '2', '2', '2', '3', '2', 'M 3'],
     goal: ['M 3', '3', '2', '3', '3', '2', '2', '2', '2'],
-    moves: ["R0'", 'C1', "R0'", 'C2', "C0'", 'R0'],
   },
 ];
 
@@ -871,7 +797,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['0', '0', '2', '2', '2', '2', '0', '0', 'M 0', 'M 2'],
     goal: ['0', '2', '0', '2', '0', '2', '0', '2', 'M 0', 'M 2'],
-    moves: ['C1', 'R4', "C0'", 'R1', 'R0', 'C0', 'R4'],
   },
   {
     id: 'exp_mirror_quad_horizontal_stripe_a',
@@ -882,7 +807,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['0', '0', '0', '0', 'M 0', '0', '1', 'M 1', '1', '1', '1', '1'],
     goal: ['0', '0', '0', '1', 'M 1', '1', '0', 'M 0', '0', '1', '1', '1'],
-    moves: ['C1', 'R3', "C2'", 'R3', "R0'", 'C0'],
   },
   {
     id: 'exp_mirror_peas_sym',
@@ -903,7 +827,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
       '0', '3', '1', '0',
       '0', '0', '0', '0',
     ],
-    moves: ['C2', 'R2', "R3'", 'R1', 'R0', 'C1'],
   },
   {
     id: 'exp_mirror_join_edges_diag_fixed',
@@ -924,7 +847,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
       '1', 'M 2', '2', '2',
       '2', '2', '2', 'M 0',
     ],
-    moves: ['R0', 'R1', 'R2', 'C2', 'R2', 'C1', 'C0'],
   },
   {
     id: 'exp_mirror_rotate_center_c',
@@ -935,7 +857,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['3', '3', '3', 'M 3', 'M 3', '1', '2', '3', '3', '2', '1', '3', '3', '3', 'M 3', '3'],
     goal: ['3', 'M 3', '3', '3', '3', '2', '1', '3', '3', '1', '2', 'M 3', 'M 3', '3', '3', '3'],
-    moves: ['R2', 'R1', 'C3', 'C1', 'R3', "R1'", 'C1'],
   },
   {
     id: 'exp_mirror_make_columns_b',
@@ -946,7 +867,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['M 2', '2', 'M 2', '1', '2', '1', '1', '0', '1', '0', '0', '0'],
     goal: ['M 2', '0', '1', '2', '0', '1', '2', '0', '1', 'M 2', '0', '1'],
-    moves: ['C1', 'C0', 'R0', "C2'", "C2'", "R1'", "R2'"],
   },
   {
     id: 'exp_mirror_triple_stripe_transpose',
@@ -957,7 +877,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['1', '1', 'M 1', '2', '2', '2', 'M 3', '3', '3'],
     goal: ['1', '2', 'M 3', '1', '2', '3', 'M 1', '2', '3'],
-    moves: ['R0', 'C0', 'R0', 'C1', 'R1', 'C1', 'R1'],
   },
   {
     id: 'exp_mirror_rotate_180_c',
@@ -968,7 +887,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['M 3', '3', '0', '3', 'M 3', '1', '0', '1', '2'],
     goal: ['2', '1', '0', '1', 'M 3', '3', '0', '3', 'M 3'],
-    moves: ['R1', 'C2', "R2'", 'C0', 'R0', 'C2', 'R2'],
   },
   {
     id: 'exp_mirror_swap_triangles',
@@ -989,7 +907,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
       '3', '3', 'M 0', '2',
       '3', '3', '3', 'M 0',
     ],
-    moves: ['R0', 'R1', 'R2', 'C0', 'C2', 'C1', 'R0'],
   },
   {
     id: 'exp_mirror_color_stairs',
@@ -1010,7 +927,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
       '0', '1', 'M 2', '3',
       '0', '1', '2', '3',
     ],
-    moves: ['C0', 'C2', "R0'", 'C2', 'C0', 'R3'],
   },
   {
     id: 'exp_mirror_stack_up',
@@ -1021,7 +937,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['18', '12', '6', '0', 'M 2', '2', '2', 'M 2'],
     goal: ['0', 'M 2', '6', 'M 2', '12', '2', '18', '2'],
-    moves: ['R0', 'R3', 'C0', 'R1', 'R0', "C0'"],
   },
   {
     id: 'exp_mirror_bicolor_31_a',
@@ -1032,7 +947,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['M 1', '3', '3', '3', '3', '1', '3', '1', '1', '1', '3', '1', '3', '1', '1', 'M 3'],
     goal: ['3', '3', '3', 'M 3', '3', '3', '3', '3', '1', '1', '1', '1', 'M 1', '1', '1', '1'],
-    moves: ['R2', 'R0', 'C3', "R1'", 'C0', 'R3'],
   },
   {
     id: 'exp_mirror_dominoes_sym',
@@ -1043,7 +957,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['0', '0', '1', '1', '2', '2', '1', '1', 'M 0', 'M 0'],
     goal: ['M 0', 'M 0', '0', '2', '0', '1', '2', '1', '1', '1'],
-    moves: ['C0', 'R0', 'C0', 'R2', 'R3', 'C0', 'R0', 'C1'],
   },
   {
     id: 'exp_mirror_keep_bottom_stripe',
@@ -1054,7 +967,6 @@ const MIRROR_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['0', '0', '0', '1', '1', '1', '2', '2', '2', 'M 3', 'M 3', 'M 3'],
     goal: ['0', '1', '2', '0', '1', '2', '0', '1', '2', 'M 3', 'M 3', 'M 3'],
-    moves: ['C2', "R2'", 'R3', 'C0', 'C0', 'R3', 'C2', "R0'"],
   },
 ];
 
@@ -1081,7 +993,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
       '0', '2', '1', '1', '0',
       '0', '0', '0', '0', '0',
     ],
-    moves: ["R3'", 'C2', 'R1', 'R2', 'R3', 'C2', "R1'"],
   },
   {
     id: 'exp_mirror_big_corners_inner',
@@ -1104,7 +1015,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
       '2', 'M 0', '0', 'M 0', '1',
       '2', '2', '0', '1', '1',
     ],
-    moves: ['R4', "R0'", 'C1', 'R3', 'R1', 'C3', 'R4', "R0'"],
   },
   {
     id: 'exp_mirror_tower_c',
@@ -1115,7 +1025,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['M 0', 'M 0', 'M 0', '0', '0', '0', '0', '0', '0', '1', '2', '3'],
     goal: ['M 0', 'M 0', 'M 0', '0', '1', '0', '0', '2', '0', '0', '3', '0'],
-    moves: ["R3'", 'C0', 'R3', "C0'", "C0'", 'R0', 'R1', 'R2', 'C2'],
   },
   {
     id: 'exp_mirror_inverse_hot_dog_zigzag',
@@ -1126,7 +1035,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['M 0', '1', '0', '0', '7', 'M 0', 'M 0', '13', '0', '0', '19', 'M 0'],
     goal: ['M 0', '19', '0', '0', '13', 'M 0', 'M 0', '7', '0', '0', '1', 'M 0'],
-    moves: ['C0', 'R0', 'R2', 'C0', 'C1', 'C2', "R3'", "R1'", 'C2'],
   },
   {
     id: 'exp_mirror_icy_river_c',
@@ -1137,7 +1045,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['1', 'M 0', '0', '0', '0', '2', 'M 0', '0', '0', '0', '1', 'M 0', 'M 0', '0', '0', '2'],
     goal: ['2', 'M 0', '0', '0', '0', '1', 'M 0', '0', '0', '0', '2', 'M 0', 'M 0', '0', '0', '1'],
-    moves: ['C2', 'R3', 'C1', 'R2', "R0'", 'C0', 'C1', 'R1', 'R3', 'C3'],
   },
   {
     id: 'exp_mirror_stratego_c',
@@ -1148,7 +1055,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['0', '3', '2', '0', '3', '2', '0', '3', '2', '0', '3', '2', 'M 0', '3', 'M 2'],
     goal: ['2', '3', '0', '2', '3', '0', '2', '3', '0', '2', '3', '0', 'M 2', '3', 'M 0'],
-    moves: ["R1'", 'C1', 'C2', 'R1', 'R0', 'R4', "R2'", 'C0', "C1'", "R1'"],
   },
   {
     id: 'exp_mirror_triple_stripe',
@@ -1159,7 +1065,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['M 1', '1', '1', '2', 'M 2', '2', '3', '3', 'M 3'],
     goal: ['M 1', '2', '3', '1', 'M 2', '3', '1', '2', 'M 3'],
-    moves: ['R0', "C0'", 'R1', "C0'", 'R0', 'C0', 'R0', 'C1', 'R0', 'C0'],
   },
   {
     id: 'exp_mirror_smash_corners',
@@ -1182,7 +1087,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
       '1', '1', '1', '2', '1',
       'M 1', '1', '1', '2', 'M 1',
     ],
-    moves: ['R4', 'R0', 'C3', 'R1', 'C3', "C1'", 'R1', "C1'", 'R0', 'R4'],
   },
   {
     id: 'exp_mirror_make_square_c',
@@ -1193,7 +1097,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['3', '0', 'M 3', '1', 'M 3', '1', 'M 3', '0', '3'],
     goal: ['M 3', '1', '1', '0', 'M 3', '3', '0', '3', 'M 3'],
-    moves: ['R0', 'C2', 'R0', 'C0', "R2'", 'C1', "R2'", 'C0', 'R2', "C0'", 'R0'],
   },
   {
     id: 'exp_mirror_keep_two_stripes',
@@ -1214,7 +1117,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
       'M 3', '0', '1', '2',
       '3', 'M 3', 'M 3', 'M 3',
     ],
-    moves: ['R1', 'C1', 'C0', 'R0', "C1'", 'R2', "C1'", 'R3', 'C2', 'R0', 'C0', 'R1'],
   },
   {
     id: 'exp_mirror_ai',
@@ -1235,7 +1137,6 @@ const MIRROR_ADVANCED_SPECS: DraftLevelSpec[] = [
       'M 0', 'M 0', '1', '1',
       'M 0', 'M 0', '1', '1',
     ],
-    moves: ['C3', 'C2', 'R0', "R1'", 'C1', 'C0', 'R0', 'R1', 'C1', "C0'", 'R2', 'R3'],
   },
 ];
 
@@ -1261,7 +1162,6 @@ const MIRROR_GRANDMASTER_SPEC: DraftLevelSpec = {
     '0', '1', 'M 2', '3',
     '0', '1', '2', 'M 3',
   ],
-  moves: ['R3', "C3'", "C3'", 'R2', 'C2', 'R0', 'C3', 'C1', 'R0', 'C2', 'R1', 'R3', 'C2', 'R0', 'R1', 'R1', 'C0', 'C1'],
 };
 
 // --- Mirror (Experimental) reserve pool: MX1–MX12 (unused-but-not-rejected) ---
@@ -1275,7 +1175,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['3', '3', 'M 3', '3', '3', '1', '2', 'M 3', 'M 3', '2', '1', '3', '3', 'M 3', '3', '3'],
     goal: ['3', '3', 'M 3', '3', '3', '2', '1', 'M 3', 'M 3', '1', '2', '3', '3', 'M 3', '3', '3'],
-    moves: ['R1', 'R2', 'C0', 'C3'],
   },
   {
     id: 'exp_mirror_corners_3x3_180',
@@ -1286,7 +1185,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['0', 'M 2', '1', 'M 2', '2', 'M 2', '5', 'M 2', '3'],
     goal: ['3', 'M 2', '5', 'M 2', '2', 'M 2', '1', 'M 2', '0'],
-    moves: ['R0', 'C2', 'C0', 'R0'],
   },
   {
     id: 'exp_mirror_6',
@@ -1307,7 +1205,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
       '3', '3', '3', '3',
       '18', '12', '6', 'M 0',
     ],
-    moves: ['R0', 'R3', 'C0', "R1'", "R2'", 'C0'],
   },
   {
     id: 'exp_mirror_diag_b',
@@ -1318,7 +1215,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['0', '2', 'M 3', '1', '1', 'M 1', '1', '1', 'M 1'],
     goal: ['1', '1', 'M 3', '1', '0', 'M 1', '2', '1', 'M 1'],
-    moves: ['R0', 'C0', "R0'", 'C0', 'R0', 'C1'],
   },
   {
     id: 'exp_mirror_join_edges_diag_swap',
@@ -1339,7 +1235,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
       '1', 'M 2', '2', '2',
       '2', '2', '2', 'M 0',
     ],
-    moves: ["C0'", 'C2', 'R2', 'R1', 'C1', "R0'"],
   },
   {
     id: 'exp_mirror_icy_river_b',
@@ -1350,7 +1245,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['1', '0', '0', 'M 0', '0', 'M 2', '0', '0', '0', '0', 'M 1', '0', 'M 0', '0', '0', '2'],
     goal: ['2', '0', '0', 'M 0', '0', 'M 1', '0', '0', '0', '0', 'M 2', '0', 'M 0', '0', '0', '1'],
-    moves: ['R2', 'C1', 'R3', 'R0', 'R2', 'C0', 'C3'],
   },
   {
     id: 'exp_mirror_bicolor_31_b',
@@ -1361,7 +1255,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['1', 'M 3', '3', '3', 'M 3', '1', '3', '1', '1', '1', '3', 'M 1', '3', '1', 'M 1', '3'],
     goal: ['3', '3', 'M 3', '3', '3', '3', '3', 'M 3', 'M 1', '1', '1', '1', '1', 'M 1', '1', '1'],
-    moves: ['C2', 'R2', 'R0', 'C3', 'R3', 'C1', 'C3', 'R1'],
   },
   {
     id: 'exp_mirror_make_square_b',
@@ -1372,7 +1265,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['M 3', '0', '3', '1', '3', '1', '3', '0', 'M 3'],
     goal: ['M 3', '1', '1', '0', '3', '3', '0', '3', 'M 3'],
-    moves: ['C2', "R1'", "C1'", "R1'", 'R2', "C1'", 'R2', 'C2'],
   },
   {
     id: 'exp_mirror_quad_horizontal_stripe_c',
@@ -1383,7 +1275,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['M 0', '0', '0', 'M 0', '0', '0', 'M 1', '1', '1', 'M 1', '1', '1'],
     goal: ['0', '0', 'M 0', '1', '1', 'M 1', '0', '0', 'M 0', '1', '1', 'M 1'],
-    moves: ['R0', 'C2', 'R2', "R0'", 'R1', 'C1', 'R0', 'C2', 'R3'],
   },
   {
     id: 'exp_mirror_tall_bicolor_c',
@@ -1394,7 +1285,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['M 0', 'M 0', 'M 2', 'M 2', '2', '2', '0', '0', '0', '2'],
     goal: ['M 0', '2', '0', 'M 2', '0', '2', '0', 'M 2', 'M 0', '2'],
-    moves: ['C1', 'R4', 'R3', "C1'", 'R2', "C1'", "C1'", 'R1', 'R3'],
   },
   {
     id: 'exp_mirror_join_edges_c',
@@ -1405,7 +1295,6 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'MIRROR|MIRROR|NONE',
     initial: ['2', 'M 2', '2', '1', 'M 2', '2', '2', '1', '2', '2', '2', 'M 1', '1', '1', 'M 1', '0'],
     goal: ['1', '1', 'M 1', '2', '1', '1', '2', 'M 2', 'M 1', '2', '2', '2', '2', 'M 2', '2', '0'],
-    moves: ['R2', 'C3', 'R2', 'C3', 'R2', 'R1', 'C0', 'C1', 'C2'],
   },
   {
     id: 'exp_mirror_ai_stripes',
@@ -1426,65 +1315,53 @@ const MIRROR_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
       'M 0', 'M 0', '1', '1',
       'M 0', 'M 0', '1', '1',
     ],
-    moves: ['R1', 'R0', 'C2', "C3'", 'R1', 'R0', 'C0', 'C1', 'R3', "R2'", 'C0', 'C1'],
   },
 ];
 
-export function getExperimentalSolutions(): Record<string, string[]> {
-  const out: Record<string, string[]> = {};
-  for (const s of [
-    ...HEAVY_BEGINNER_SPECS,
-    ...HEAVY_INTERMEDIATE_SPECS,
-    ...HEAVY_ADVANCED_SPECS,
-    HEAVY_GRANDMASTER_SPEC,
-    ...HEAVY_EXPERIMENTAL_SPECS,
-    ...MIRROR_BEGINNER_SPECS,
-    ...MIRROR_INTERMEDIATE_SPECS,
-    ...MIRROR_ADVANCED_SPECS,
-    MIRROR_GRANDMASTER_SPEC,
-    ...MIRROR_EXPERIMENTAL_SPECS,
-  ]) {
-    if (s.moves) {
-      out[s.id] = s.moves;
-    }
-  }
-  return out;
-}
-
-export function getHeavyCampaignAdditions(): {
+interface GimmickCampaignAdditions {
   beginner: PackData;
   intermediate: PackData;
   advanced: PackData;
   grandmasterLevel: LevelData;
   levels: Record<string, LevelData>;
-} {
+}
+
+function buildGimmickCampaignAdditions(config: {
+  slugBase: string;
+  titleBase: string;
+  prefix: string;
+  beginner: DraftLevelSpec[];
+  intermediate: DraftLevelSpec[];
+  advanced: DraftLevelSpec[];
+  grandmaster: DraftLevelSpec;
+}): GimmickCampaignAdditions {
   const beginner = buildExperimentalPack(
-    'heavy_0',
-    'Heavy (Beginner)',
-    'H',
-    HEAVY_BEGINNER_SPECS,
+    `${config.slugBase}_0`,
+    `${config.titleBase} (Beginner)`,
+    config.prefix,
+    config.beginner,
     1,
   );
-  const intermediateStart = 1 + HEAVY_BEGINNER_SPECS.length;
+  const intermediateStart = 1 + config.beginner.length;
   const intermediate = buildExperimentalPack(
-    'heavy_1',
-    'Heavy (Intermediate)',
-    'H',
-    HEAVY_INTERMEDIATE_SPECS,
+    `${config.slugBase}_1`,
+    `${config.titleBase} (Intermediate)`,
+    config.prefix,
+    config.intermediate,
     intermediateStart,
   );
-  const advancedStart = intermediateStart + HEAVY_INTERMEDIATE_SPECS.length;
+  const advancedStart = intermediateStart + config.intermediate.length;
   const advanced = buildExperimentalPack(
-    'heavy_2',
-    'Heavy (Advanced)',
-    'H',
-    HEAVY_ADVANCED_SPECS,
+    `${config.slugBase}_2`,
+    `${config.titleBase} (Advanced)`,
+    config.prefix,
+    config.advanced,
     advancedStart,
   );
-  const gmNumber = advancedStart + HEAVY_ADVANCED_SPECS.length;
+  const gmNumber = advancedStart + config.advanced.length;
   const grandmasterLevel = buildLevelFromSpec(
-    HEAVY_GRANDMASTER_SPEC,
-    `H${gmNumber}`,
+    config.grandmaster,
+    `${config.prefix}${gmNumber}`,
     'Grandmaster',
     'hybrid_2',
     null,
@@ -1503,56 +1380,28 @@ export function getHeavyCampaignAdditions(): {
   };
 }
 
-export function getMirrorCampaignAdditions(): {
-  beginner: PackData;
-  intermediate: PackData;
-  advanced: PackData;
-  grandmasterLevel: LevelData;
-  levels: Record<string, LevelData>;
-} {
-  const beginner = buildExperimentalPack(
-    'mirror_0',
-    'Mirror (Beginner)',
-    'M',
-    MIRROR_BEGINNER_SPECS,
-    1,
-  );
-  const intermediateStart = 1 + MIRROR_BEGINNER_SPECS.length;
-  const intermediate = buildExperimentalPack(
-    'mirror_1',
-    'Mirror (Intermediate)',
-    'M',
-    MIRROR_INTERMEDIATE_SPECS,
-    intermediateStart,
-  );
-  const advancedStart = intermediateStart + MIRROR_INTERMEDIATE_SPECS.length;
-  const advanced = buildExperimentalPack(
-    'mirror_2',
-    'Mirror (Advanced)',
-    'M',
-    MIRROR_ADVANCED_SPECS,
-    advancedStart,
-  );
-  const gmNumber = advancedStart + MIRROR_ADVANCED_SPECS.length;
-  const grandmasterLevel = buildLevelFromSpec(
-    MIRROR_GRANDMASTER_SPEC,
-    `M${gmNumber}`,
-    'Grandmaster',
-    'hybrid_2',
-    null,
-  );
-  return {
-    beginner: beginner.pack,
-    intermediate: intermediate.pack,
-    advanced: advanced.pack,
-    grandmasterLevel,
-    levels: {
-      ...beginner.levels,
-      ...intermediate.levels,
-      ...advanced.levels,
-      [grandmasterLevel.id]: grandmasterLevel,
-    },
-  };
+export function getHeavyCampaignAdditions(): GimmickCampaignAdditions {
+  return buildGimmickCampaignAdditions({
+    slugBase: 'heavy',
+    titleBase: 'Heavy',
+    prefix: 'H',
+    beginner: HEAVY_BEGINNER_SPECS,
+    intermediate: HEAVY_INTERMEDIATE_SPECS,
+    advanced: HEAVY_ADVANCED_SPECS,
+    grandmaster: HEAVY_GRANDMASTER_SPEC,
+  });
+}
+
+export function getMirrorCampaignAdditions(): GimmickCampaignAdditions {
+  return buildGimmickCampaignAdditions({
+    slugBase: 'mirror',
+    titleBase: 'Mirror',
+    prefix: 'M',
+    beginner: MIRROR_BEGINNER_SPECS,
+    intermediate: MIRROR_INTERMEDIATE_SPECS,
+    advanced: MIRROR_ADVANCED_SPECS,
+    grandmaster: MIRROR_GRANDMASTER_SPEC,
+  });
 }
 
 export function getExperimentalContent(): {
@@ -1573,6 +1422,9 @@ export function getExperimentalContent(): {
   );
   return {
     packs: [heavyReserve.pack, mirrorReserve.pack],
-    levels: { ...heavyReserve.levels, ...mirrorReserve.levels },
+    levels: {
+      ...heavyReserve.levels,
+      ...mirrorReserve.levels,
+    },
   };
 }

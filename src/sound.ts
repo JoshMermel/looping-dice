@@ -6,23 +6,69 @@ const listeners = new Set<SoundListener>();
 let enabled = getSoundEnabled();
 let audioCtx: AudioContext | null = null;
 
-function getAudioContext(): AudioContext | null {
-  if (!enabled || typeof window === 'undefined') return null;
+function withAudioContext(play: (ctx: AudioContext) => void): void {
+  if (!enabled || typeof window === 'undefined') return;
   const Ctx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctx) return null;
+  if (!Ctx) return;
   if (!audioCtx) {
     try {
       audioCtx = new Ctx();
     } catch {
-      return null;
+      return;
     }
   }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
+  const ctx = audioCtx;
+  if (ctx.state === 'suspended') {
+    ctx
+      .resume()
+      .then(() => {
+        if (enabled && ctx.state === 'running') {
+          play(ctx);
+        }
+      })
+      .catch(() => {});
+    return;
   }
-  return audioCtx;
+  play(ctx);
+}
+
+interface ToneOptions {
+  type: OscillatorType;
+  startFreq: number;
+  endFreq?: number;
+  freqDuration?: number;
+  peakGain: number;
+  startOffset?: number;
+  attack: number;
+  decay: number;
+  stopAfter: number;
+}
+
+function playTone(ctx: AudioContext, opts: ToneOptions): void {
+  const t = ctx.currentTime + (opts.startOffset ?? 0);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = opts.type;
+  osc.frequency.setValueAtTime(opts.startFreq, t);
+  if (opts.endFreq !== undefined && opts.freqDuration !== undefined) {
+    osc.frequency.exponentialRampToValueAtTime(opts.endFreq, t + opts.freqDuration);
+  }
+
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(opts.peakGain, t + opts.attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + opts.decay);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.onended = () => {
+    osc.disconnect();
+    gain.disconnect();
+  };
+  osc.start(t);
+  osc.stop(t + opts.stopAfter);
 }
 
 export function isSoundEnabled(): boolean {
@@ -46,104 +92,71 @@ export function onSoundChange(listener: SoundListener): () => void {
   return () => listeners.delete(listener);
 }
 
-/**
- * Soft woody/ceramic tactile click for normal tile slides.
- */
+/** Soft woody/ceramic tactile click for normal tile slides. */
 export function playMoveSound(): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(320, now);
-  osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
-
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.09, now + 0.004);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.06);
+  withAudioContext((ctx) =>
+    playTone(ctx, {
+      type: 'triangle',
+      startFreq: 320,
+      endFreq: 140,
+      freqDuration: 0.045,
+      peakGain: 0.09,
+      attack: 0.004,
+      decay: 0.055,
+      stopAfter: 0.06,
+    }),
+  );
 }
 
-/**
- * Softer, lower tactile click for undo/redo.
- */
+/** Softer, lower tactile click for undo/redo. */
 export function playUndoSound(): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(240, now);
-  osc.frequency.exponentialRampToValueAtTime(115, now + 0.045);
-
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.07, now + 0.004);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.06);
+  withAudioContext((ctx) =>
+    playTone(ctx, {
+      type: 'triangle',
+      startFreq: 240,
+      endFreq: 115,
+      freqDuration: 0.045,
+      peakGain: 0.07,
+      attack: 0.004,
+      decay: 0.055,
+      stopAfter: 0.06,
+    }),
+  );
 }
 
-/**
- * Subtle muted double-thud when a move is blocked by a lock or missing enabler.
- */
+/** Subtle muted double-thud when a move is blocked by a lock or missing enabler. */
 export function playBlockedSound(): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-
-  for (const offset of [0, 0.06]) {
-    const t = now + offset;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(140, t);
-    osc.frequency.exponentialRampToValueAtTime(85, t + 0.04);
-
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.08, t + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.048);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.055);
-  }
+  withAudioContext((ctx) => {
+    for (const startOffset of [0, 0.06]) {
+      playTone(ctx, {
+        type: 'sine',
+        startFreq: 140,
+        endFreq: 85,
+        freqDuration: 0.04,
+        peakGain: 0.08,
+        startOffset,
+        attack: 0.005,
+        decay: 0.048,
+        stopAfter: 0.055,
+      });
+    }
+  });
 }
 
-/**
- * Gentle ascending triad chime on puzzle solve.
- */
+/** Gentle ascending triad chime on puzzle solve. */
 export function playWinSound(): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
-
-  notes.forEach((freq, i) => {
-    const t = now + i * 0.075;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, t);
-
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.08, t + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.34);
+  withAudioContext((ctx) => {
+    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+    notes.forEach((freq, i) => {
+      playTone(ctx, {
+        type: 'sine',
+        startFreq: freq,
+        peakGain: 0.08,
+        startOffset: i * 0.075,
+        attack: 0.012,
+        decay: 0.32,
+        stopAfter: 0.34,
+      });
+    });
   });
 }

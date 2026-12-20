@@ -27,6 +27,7 @@ import {
   EnablerValidator,
   HeavyValidator,
   StaticCellsValidator,
+  makeMoveValidator,
 } from '../validators';
 
 describe('MoveEffects', () => {
@@ -267,5 +268,15 @@ describe('MoveValidators', () => {
         validator.validate(new BasicMove(Axis.HORIZONTAL, Direction.FORWARD, 1, 3, 3), board),
       ),
     ).toBe(true);
+  });
+
+  it('CombinedValidator joins multiple validator help texts on separate lines', () => {
+    const combined = makeMoveValidator('ARROWS+HEAVY');
+    const text = combined.helpText('light');
+    expect(text).toContain('\n');
+    expect(text).not.toContain(' and ');
+    const lines = text.split('\n');
+    expect(lines.length).toBe(2);
+    expect(lines[0].endsWith('.')).toBe(false);
   });
 });

@@ -116,4 +116,37 @@ describe('moves', () => {
     expect(stringToMove('INVALID', 3, 3)).toBeNull();
     expect(stringToMove('WIDE H F 1 bad', 3, 3)).toBeNull();
   });
+
+  it('GameCell.finalize rounds float drift and wraps cleanly', () => {
+    const board = GameBoard.fromStrings(3, 3, [
+      '0', '1', '2',
+      '3', '4', '5',
+      '6', '7', '8',
+    ]);
+    const cell = board.getCell(0, 2);
+    cell.offsetX = 1.0000000000000004;
+    cell.offsetY = -0.9999999999999999;
+    cell.finalize();
+    expect(cell.x).toBe(0);
+    expect(cell.y).toBe(2);
+    expect(cell.offsetX).toBe(0);
+    expect(cell.offsetY).toBe(0);
+  });
+
+  it('MirrorMove eases without overshooting board bounds during animation', () => {
+    const board = GameBoard.fromStrings(2, 4, [
+      'M 0', '1', '2', '3',
+      '4', '5', '6', '7',
+    ]);
+    const move = new MirrorMove(Axis.HORIZONTAL, Direction.FORWARD, 0, 2, 4);
+    for (let t = 0; t <= 100; t += 10) {
+      move.run(board, 0, 100, t);
+      for (let c = 0; c < 4; c++) {
+        const cell = board.getCell(0, c);
+        const pos = cell.x + cell.offsetX;
+        expect(pos).toBeGreaterThanOrEqual(0);
+        expect(pos).toBeLessThanOrEqual(3);
+      }
+    }
+  });
 });

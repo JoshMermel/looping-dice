@@ -1,4 +1,4 @@
-export type Route =
+type Route =
   | { view: 'home' }
   | { view: 'level'; id: string }
   | { view: 'infinity' }

@@ -8,16 +8,25 @@ export function easeOutBack(x: number): number {
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 }
 
-export function easeInOutCubic(x: number): number {
+function easeInOutCubic(x: number): number {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
+let reducedMotionQuery: MediaQueryList | null = null;
+let cachedReducedMotion = false;
+
 export function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  if (!reducedMotionQuery) {
+    reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    cachedReducedMotion = reducedMotionQuery.matches;
+    reducedMotionQuery.addEventListener?.('change', (event) => {
+      cachedReducedMotion = event.matches;
+    });
+  }
+  return cachedReducedMotion;
 }
 
 export interface Move {
@@ -31,6 +40,10 @@ export interface Move {
 export abstract class BaseMove implements Move {
   abstract readonly kind: 'legal' | 'illegal';
 
+  protected ease(t: number): number {
+    return easeOutBack(t);
+  }
+
   run(board: GameBoard, startTime: number, endTime: number, currentTime: number): void {
     if (currentTime < startTime) {
       return;
@@ -38,7 +51,7 @@ export abstract class BaseMove implements Move {
     let progress: number;
     if (currentTime < endTime) {
       const t = (currentTime - startTime) / (endTime - startTime);
-      progress = prefersReducedMotion() ? t : easeOutBack(t);
+      progress = prefersReducedMotion() ? t : this.ease(t);
     } else {
       progress = 1.0;
     }
@@ -143,7 +156,7 @@ export abstract class LegalMove extends BaseMove {
       updates.push({ t, cell: board.getCell(t.y0, t.x0) });
     }
     for (const { t, cell } of updates) {
-      cell.finalize(board.numRows, board.numCols);
+      cell.finalize();
       board.setCell(t.y1, t.x1, cell);
     }
   }
@@ -409,23 +422,8 @@ export class MirrorMove extends LegalMove {
   }
 
   // Use zero-overshoot easing so reflecting cells stay cleanly inside the board edges
-  override run(board: GameBoard, startTime: number, endTime: number, currentTime: number): void {
-    if (currentTime < startTime) {
-      return;
-    }
-    let progress: number;
-    if (currentTime < endTime) {
-      const t = (currentTime - startTime) / (endTime - startTime);
-      progress = prefersReducedMotion() ? t : easeInOutCubic(t);
-    } else {
-      progress = 1.0;
-    }
-
-    this.animateProgress(progress, board);
-
-    if (currentTime >= endTime) {
-      this.finalize(board);
-    }
+  protected override ease(t: number): number {
+    return easeInOutCubic(t);
   }
 
   inverse(): LegalMove {

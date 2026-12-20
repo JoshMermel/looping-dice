@@ -1,13 +1,10 @@
 import { campaign } from '../data/campaign';
 import { computeStars, starString } from '../data/strings';
-import { feelingLucky, serializeRandomLevelParams } from '../engine/infinity/params';
-import { generateSeed } from '../engine/infinity/prng';
 import { navigate } from '../router';
 import {
   getAllHighscores,
   getExpandedPacks,
   getHomeScroll,
-  pushRecentInfinityEntry,
   resetAllProgress,
   saveExpandedPacks,
   saveHomeScroll,
@@ -21,6 +18,7 @@ import {
   showToast,
   svgIcon,
 } from './dom';
+import { launchRandomInfinity } from './infinityView';
 
 export function mountHomeView(root: HTMLElement): () => void {
   const highscores = getAllHighscores();
@@ -133,7 +131,7 @@ export function mountHomeView(root: HTMLElement): () => void {
       el(
         'p',
         { className: 'infinity-banner-sub' },
-        'Generate shareable seeded puzzles across all 9 mechanics.',
+        'Generate shareable seeded puzzles across 9 classic Infinity mechanics.',
       ),
     ),
     el(
@@ -153,17 +151,7 @@ export function mountHomeView(root: HTMLElement): () => void {
         {
           type: 'button',
           className: 'btn btn-secondary',
-          onClick: () => {
-            const params = feelingLucky();
-            const encoded = serializeRandomLevelParams(params);
-            const seed = generateSeed();
-            pushRecentInfinityEntry(encoded, seed);
-            navigate({
-              view: 'infinity-play',
-              encodedParams: encoded,
-              seed,
-            });
-          },
+          onClick: () => launchRandomInfinity(),
         },
         "I'm feeling lucky",
       ),

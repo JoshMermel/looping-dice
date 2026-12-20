@@ -12,7 +12,7 @@ const EXPANDED_PACKS_KEY = 'loopingDice:expandedPacks';
 
 export type ThemePreference = 'system' | ThemeMode;
 
-export interface RecentInfinityEntry {
+interface RecentInfinityEntry {
   params: string;
   seed?: string;
 }
@@ -41,33 +41,53 @@ function safeRemoveItem(key: string): void {
   }
 }
 
-export function getAllHighscores(): Record<string, number> {
+let cachedHighscoresRaw: string | null = null;
+let cachedHighscores: Record<string, number> = {};
+
+function readHighscoresMap(): Readonly<Record<string, number>> {
   const raw = safeGetItem(HIGHSCORES_KEY);
-  if (!raw) return {};
+  if (raw === cachedHighscoresRaw) {
+    return cachedHighscores;
+  }
+  cachedHighscoresRaw = raw;
+  if (!raw) {
+    cachedHighscores = {};
+    return cachedHighscores;
+  }
   try {
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    cachedHighscores = parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
-    return {};
+    cachedHighscores = {};
   }
+  return cachedHighscores;
+}
+
+export function getAllHighscores(): Record<string, number> {
+  return { ...readHighscoresMap() };
 }
 
 export function getHighscore(levelId: string): number | null {
-  const scores = getAllHighscores();
-  const val = scores[levelId];
+  const val = readHighscoresMap()[levelId];
   return typeof val === 'number' && Number.isFinite(val) ? val : null;
 }
 
 export function setHighscore(levelId: string, moves: number): void {
   const scores = getAllHighscores();
   scores[levelId] = moves;
-  safeSetItem(HIGHSCORES_KEY, JSON.stringify(scores));
+  const serialized = JSON.stringify(scores);
+  safeSetItem(HIGHSCORES_KEY, serialized);
+  cachedHighscoresRaw = serialized;
+  cachedHighscores = scores;
 }
 
-export function clearHighscore(levelId: string): void {
+function clearHighscore(levelId: string): void {
   const scores = getAllHighscores();
   delete scores[levelId];
-  safeSetItem(HIGHSCORES_KEY, JSON.stringify(scores));
+  const serialized = JSON.stringify(scores);
+  safeSetItem(HIGHSCORES_KEY, serialized);
+  cachedHighscoresRaw = serialized;
+  cachedHighscores = scores;
 }
 
 export function loadSavedLevel(levelId: string): SavedLevelState | null {
@@ -91,7 +111,7 @@ export function loadSavedLevel(levelId: string): SavedLevelState | null {
   return null;
 }
 
-export function hasSavedLevel(levelId: string): boolean {
+function hasSavedLevel(levelId: string): boolean {
   return safeGetItem(`${SAVES_PREFIX}${levelId}`) !== null;
 }
 
@@ -99,7 +119,7 @@ export function saveLevel(levelId: string, state: SavedLevelState): void {
   safeSetItem(`${SAVES_PREFIX}${levelId}`, JSON.stringify(state));
 }
 
-export function deleteSavedLevel(levelId: string): void {
+function deleteSavedLevel(levelId: string): void {
   safeRemoveItem(`${SAVES_PREFIX}${levelId}`);
 }
 
@@ -268,6 +288,8 @@ export function saveHomeScroll(y: number): void {
 
 export function resetAllProgress(): void {
   safeRemoveItem(HIGHSCORES_KEY);
+  cachedHighscoresRaw = null;
+  cachedHighscores = {};
   safeRemoveItem(LEVEL_FINGERPRINTS_KEY);
   safeRemoveItem(RECENT_INFINITY_KEY);
   try {

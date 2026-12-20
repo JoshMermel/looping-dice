@@ -1,13 +1,12 @@
 import { Axis, Bounds, Direction, boundsHeight, boundsWidth } from '../engine/types';
 
-export interface SwipeResult {
+interface SwipeResult {
   axis: Axis;
   direction: Direction;
   offset: number;
-  progress: number;
 }
 
-export const ALLOWED_ANGLE_ERROR_RAD = 0.35; // ~20 degrees from axis
+const ALLOWED_ANGLE_ERROR_RAD = 0.35; // ~20 degrees from axis
 
 export function computeSwipeThresholds(
   bounds: Bounds,
@@ -80,17 +79,10 @@ export function interpretSwipe(
   const maxOffset = (axis === Axis.HORIZONTAL ? numRows : numCols) - 1;
   const offset = Math.max(0, Math.min(maxOffset, rawOffset));
 
-  const cellSpan =
-    axis === Axis.HORIZONTAL
-      ? boundsWidth(bounds) / numCols
-      : boundsHeight(bounds) / numRows;
-  const directionalDist = axis === Axis.HORIZONTAL ? absDx : absDy;
-  const progress = Math.min(0.65, directionalDist / Math.max(1, cellSpan));
-
-  return { axis, direction, offset, progress };
+  return { axis, direction, offset };
 }
 
-export interface SwipeHandlers {
+interface SwipeHandlers {
   getBounds: () => Bounds;
   getGridSize: () => { numRows: number; numCols: number };
   onPreview: (result: SwipeResult) => void;
@@ -177,6 +169,7 @@ export function attachSwipeController(
       );
       if (result) {
         handlers.onCommit(result);
+        return;
       }
     }
     handlers.onCancelPreview();

@@ -14,7 +14,7 @@ import {
 } from '../../storage';
 import { el } from '../dom';
 
-export interface PackRailOptions {
+interface PackRailOptions {
   params: GameplayParams;
   isInfinity: boolean;
   seed?: string;
@@ -23,7 +23,7 @@ export interface PackRailOptions {
   onNewRandomLevel?: () => void;
 }
 
-export interface PackRailController {
+interface PackRailController {
   element: HTMLElement;
   render: () => void;
   setCollapsed: (collapsed: boolean) => void;

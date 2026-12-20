@@ -5,12 +5,12 @@ import {
   infinityLevelId,
 } from './engine/infinity/generator';
 import {
-  feelingLucky,
   parseRandomLevelParams,
   serializeRandomLevelParams,
 } from './engine/infinity/params';
 import { generateSeed } from './engine/infinity/prng';
 import { makeMoveFactory } from './engine/moveFactory';
+import { sameElements } from './engine/types';
 import { goBack, navigate, parseHash, routeToHash } from './router';
 import {
   loadSavedLevel,
@@ -22,7 +22,7 @@ import { mountAboutView } from './ui/aboutView';
 import { closeActiveModal, showToast } from './ui/dom';
 import { mountGameplayView } from './ui/gameplayView';
 import { mountHomeView } from './ui/homeView';
-import { mountInfinityView } from './ui/infinityView';
+import { launchRandomInfinity, mountInfinityView } from './ui/infinityView';
 import './styles.css';
 
 const appRoot = document.getElementById('app')!;
@@ -125,7 +125,12 @@ function renderRoute(): void {
       const useSavedBoards =
         saved !== null &&
         saved.initial.length === expectedLen &&
-        saved.goal.length === expectedLen;
+        saved.goal.length === expectedLen &&
+        saved.board.length === expectedLen &&
+        Number.isInteger(saved.numMoves) &&
+        saved.numMoves >= 0 &&
+        sameElements(saved.initial, saved.goal) &&
+        sameElements(saved.board, saved.goal);
 
       let gameplayParams;
       try {
@@ -134,6 +139,7 @@ function renderRoute(): void {
           seed,
           useSavedBoards ? saved.initial : undefined,
           useSavedBoards ? saved.goal : undefined,
+          useSavedBoards ? saved.rules : undefined,
         );
       } catch {
         showToast('Invalid Infinity level parameters');
@@ -145,19 +151,10 @@ function renderRoute(): void {
       cleanupCurrentView = mountGameplayView(appRoot, {
         params: gameplayParams,
         seed,
-        loadSave: Boolean(saved),
+        loadSave: useSavedBoards,
         backRoute: () => goBack({ view: 'infinity' }),
-        onNewRandomLevel: () => {
-          const nextParams = feelingLucky();
-          const nextEncoded = serializeRandomLevelParams(nextParams);
-          const nextSeed = generateSeed();
-          pushRecentInfinityEntry(nextEncoded, nextSeed);
-          // Replaces this puzzle, so Back still leaves the puzzle screen.
-          navigate(
-            { view: 'infinity-play', encodedParams: nextEncoded, seed: nextSeed },
-            true,
-          );
-        },
+        // Replaces this puzzle, so Back still leaves the puzzle screen.
+        onNewRandomLevel: () => launchRandomInfinity(true),
       });
       break;
     }
