@@ -1,5 +1,9 @@
 import rawCampaign from './campaign.json';
-import { getExperimentalContent } from './experimental';
+import {
+  getExperimentalContent,
+  getHeavyCampaignAdditions,
+  getMirrorCampaignAdditions,
+} from './experimental';
 
 export interface LevelData {
   id: string;
@@ -72,10 +76,54 @@ function hydrateCampaign(raw: CompactCampaignJson): CampaignData {
       };
     }
   }
+  const heavy = getHeavyCampaignAdditions();
+  const mirror = getMirrorCampaignAdditions();
   const exp = getExperimentalContent();
+  const allLevels: Record<string, LevelData> = {
+    ...levels,
+    ...heavy.levels,
+    ...mirror.levels,
+    ...exp.levels,
+  };
+
+  const packs: PackData[] = [];
+  for (const rawPack of raw.packs) {
+    if (rawPack.slug === 'hybrid_2') {
+      // Insert Heavy's (H36) and Mirror's (M35) Grandmaster levels in alphabetical displayId order
+      const levelIds = [...rawPack.levelIds];
+      for (const gmLevel of [heavy.grandmasterLevel, mirror.grandmasterLevel]) {
+        const insertAt = levelIds.findIndex(
+          (id) => (allLevels[id]?.displayId ?? '').localeCompare(gmLevel.displayId) > 0,
+        );
+        if (insertAt === -1) {
+          levelIds.push(gmLevel.id);
+        } else {
+          levelIds.splice(insertAt, 0, gmLevel.id);
+        }
+      }
+      for (let i = 0; i < levelIds.length; i++) {
+        const lv = allLevels[levelIds[i]];
+        if (lv) {
+          lv.next = i + 1 < levelIds.length ? levelIds[i + 1] : null;
+        }
+      }
+      packs.push({ ...rawPack, levelIds });
+    } else {
+      packs.push(rawPack);
+    }
+
+    if (rawPack.slug === 'static_0') {
+      packs.push(heavy.beginner, mirror.beginner);
+    } else if (rawPack.slug === 'static_1') {
+      packs.push(heavy.intermediate, mirror.intermediate);
+    } else if (rawPack.slug === 'static_2') {
+      packs.push(heavy.advanced, mirror.advanced);
+    }
+  }
+
   return {
-    packs: [...raw.packs, ...exp.packs],
-    levels: { ...levels, ...exp.levels },
+    packs: [...packs, ...exp.packs],
+    levels: allLevels,
   };
 }
 

@@ -29,6 +29,9 @@ export interface PackRailController {
   setCollapsed: (collapsed: boolean) => void;
 }
 
+// Preserve rail scroll position across level navigations within the same pack.
+const savedRailScroll = new Map<string, number>();
+
 export function createPackRail(options: PackRailOptions): PackRailController {
   const { params, isInfinity } = options;
 
@@ -37,7 +40,38 @@ export function createPackRail(options: PackRailOptions): PackRailController {
     'aria-label': isInfinity ? 'Recent Infinity levels' : 'Pack levels',
   });
 
+  const restoreScroll = (container: HTMLElement, key: string, activeEl: HTMLElement | null) => {
+    const saved = savedRailScroll.get(key);
+    container.addEventListener(
+      'scroll',
+      () => {
+        savedRailScroll.set(key, container.scrollTop);
+      },
+      { passive: true },
+    );
+    window.requestAnimationFrame(() => {
+      if (saved !== undefined) {
+        container.scrollTop = saved;
+      }
+      if (!activeEl) return;
+      const cRect = container.getBoundingClientRect();
+      const aRect = activeEl.getBoundingClientRect();
+      if (cRect.height > 0 && (aRect.top < cRect.top || aRect.bottom > cRect.bottom)) {
+        activeEl.scrollIntoView({ block: 'nearest' });
+        savedRailScroll.set(key, container.scrollTop);
+      }
+    });
+  };
+
   const render = () => {
+    const existingScroller = packRailEl.querySelector<HTMLElement>(
+      '.rail-level-grid, .rail-recent-list',
+    );
+    const scrollKey = isInfinity ? '__infinity__' : (params.packSlug ?? '');
+    if (existingScroller && scrollKey) {
+      savedRailScroll.set(scrollKey, existingScroller.scrollTop);
+    }
+
     packRailEl.replaceChildren();
 
     if (isInfinity) {
@@ -78,40 +112,44 @@ export function createPackRail(options: PackRailOptions): PackRailController {
           )
         : null;
 
-      const list = el(
-        'div',
-        { className: 'rail-recent-list' },
-        ...(recents.length === 0
-          ? [el('p', { className: 'empty-state' }, 'No recent levels yet.')]
-          : recents.map(({ entry, parsed }) => {
-              const isCurrent = Boolean(options.seed && entry.seed === options.seed);
-              return el(
-                'button',
-                {
-                  type: 'button',
-                  className: `rail-recent-item${isCurrent ? ' is-active' : ''}`,
-                  onClick: () => {
-                    if (isCurrent) return;
-                    options.onPersist();
-                    const seed = entry.seed ?? generateSeed();
-                    pushRecentInfinityEntry(entry.params, seed);
-                    navigate(
-                      { view: 'infinity-play', encodedParams: entry.params, seed },
-                      true,
-                    );
-                  },
-                },
-                entry.seed
-                  ? `${formatRandomLevelParams(parsed!)}\nSeed: ${entry.seed}`
-                  : formatRandomLevelParams(parsed!),
-              );
-            })),
-      );
+      const list = el('div', { className: 'rail-recent-list' });
+      let activeItem: HTMLButtonElement | null = null;
+      if (recents.length === 0) {
+        list.appendChild(el('p', { className: 'empty-state' }, 'No recent levels yet.'));
+      } else {
+        for (const { entry, parsed } of recents) {
+          const isCurrent = Boolean(options.seed && entry.seed === options.seed);
+          const item = el(
+            'button',
+            {
+              type: 'button',
+              className: `rail-recent-item${isCurrent ? ' is-active' : ''}`,
+              onClick: () => {
+                if (isCurrent) return;
+                savedRailScroll.set(scrollKey, list.scrollTop);
+                options.onPersist();
+                const seed = entry.seed ?? generateSeed();
+                pushRecentInfinityEntry(entry.params, seed);
+                navigate(
+                  { view: 'infinity-play', encodedParams: entry.params, seed },
+                  true,
+                );
+              },
+            },
+            entry.seed
+              ? `${formatRandomLevelParams(parsed!)}\nSeed: ${entry.seed}`
+              : formatRandomLevelParams(parsed!),
+          );
+          if (isCurrent) activeItem = item;
+          list.appendChild(item);
+        }
+      }
 
       packRailEl.append(header);
       if (newRandomBtn) packRailEl.append(newRandomBtn);
       packRailEl.append(el('div', { className: 'rail-section-label' }, 'Recent'));
       packRailEl.append(list);
+      restoreScroll(list, scrollKey, activeItem);
       return;
     }
 
@@ -170,6 +208,7 @@ export function createPackRail(options: PackRailOptions): PackRailController {
           'aria-current': isActive ? 'page' : undefined,
           onClick: () => {
             if (isActive) return;
+            savedRailScroll.set(scrollKey, grid.scrollTop);
             options.onPersist();
             navigate({ view: 'level', id: level.displayId }, true);
           },
@@ -182,9 +221,7 @@ export function createPackRail(options: PackRailOptions): PackRailController {
     }
 
     packRailEl.append(header, grid);
-    window.requestAnimationFrame(() => {
-      activeBtn?.scrollIntoView({ block: 'nearest' });
-    });
+    restoreScroll(grid, scrollKey, activeBtn);
   };
 
   return {
