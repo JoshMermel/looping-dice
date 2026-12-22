@@ -17,6 +17,12 @@
   --complete-bg: #a1de95;
   --complete-hover: #8cd37e;
   --complete-text: #1d6b28;
+  --badge-done-bg: #a1de95;
+  --badge-done-border: #6dc45d;
+  --badge-done-text: #155320;
+  --badge-perfect-bg: #f7d66b;
+  --badge-perfect-border: #d9a426;
+  --badge-perfect-text: #654300;
   --modal-bg: #ffffff;
   --modal-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
   --card-shadow: 0 3px 16px rgba(0, 0, 0, 0.05);
@@ -43,6 +49,12 @@
   --complete-bg: #1c7a36;
   --complete-hover: #229241;
   --complete-text: #7be38b;
+  --badge-done-bg: #1c7a36;
+  --badge-done-border: #2fa34e;
+  --badge-done-text: #e9ffed;
+  --badge-perfect-bg: #9c7413;
+  --badge-perfect-border: #d9a72e;
+  --badge-perfect-text: #fff7dc;
   --modal-bg: #24231f;
   --modal-shadow: 0 20px 56px rgba(0, 0, 0, 0.55);
   --card-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
@@ -350,8 +362,15 @@ a {
 }
 
 .pack-progress.is-all-done {
-  color: var(--complete-text);
-  border-color: var(--complete-bg);
+  background: var(--badge-done-bg);
+  color: var(--badge-done-text);
+  border-color: var(--badge-done-border);
+}
+
+.pack-progress.is-all-perfect {
+  background: var(--badge-perfect-bg);
+  color: var(--badge-perfect-text);
+  border-color: var(--badge-perfect-border);
 }
 
 .level-grid {
@@ -692,13 +711,29 @@ a {
 }
 
 .rail-progress {
+  display: inline-block;
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-muted);
 }
 
+.rail-progress.is-all-done,
+.rail-progress.is-all-perfect {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
 .rail-progress.is-all-done {
-  color: var(--complete-text);
+  background: var(--badge-done-bg);
+  color: var(--badge-done-text);
+  border-color: var(--badge-done-border);
+}
+
+.rail-progress.is-all-perfect {
+  background: var(--badge-perfect-bg);
+  color: var(--badge-perfect-text);
+  border-color: var(--badge-perfect-border);
 }
 
 .rail-link-btn {

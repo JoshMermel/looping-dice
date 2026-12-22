@@ -157,9 +157,21 @@ export function createPackRail(options: PackRailOptions): PackRailController {
     if (!pack) return;
 
     const highscores = getAllHighscores();
-    const completedCount = pack.levelIds.filter(
-      (id) => typeof highscores[id] === 'number',
-    ).length;
+    let completedCount = 0;
+    let perfectCount = 0;
+    for (const id of pack.levelIds) {
+      const hs = highscores[id];
+      if (typeof hs === 'number') {
+        completedCount += 1;
+        const level = campaign.levels[id];
+        if (level && hs <= level.fourStar) {
+          perfectCount += 1;
+        }
+      }
+    }
+    const isAllPerfect = pack.levelIds.length > 0 && perfectCount === pack.levelIds.length;
+    const isAllDone = pack.levelIds.length > 0 && completedCount === pack.levelIds.length;
+    const badgeStateClass = isAllPerfect ? ' is-all-perfect' : isAllDone ? ' is-all-done' : '';
 
     const header = el(
       'div',
@@ -171,7 +183,7 @@ export function createPackRail(options: PackRailOptions): PackRailController {
         el(
           'span',
           {
-            className: `rail-progress${completedCount === pack.levelIds.length ? ' is-all-done' : ''}`,
+            className: `rail-progress${badgeStateClass}`,
           },
           `${completedCount} / ${pack.levelIds.length}`,
         ),

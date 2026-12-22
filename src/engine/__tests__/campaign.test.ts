@@ -13,10 +13,10 @@ import { isLegalMove } from '../moves';
 import { Axis, Direction, sameElements } from '../types';
 
 describe('bundled campaign data & GameSession', () => {
-  it('contains all 40 packs (31 original + 3 Heavy + 3 Mirror + 3 experimental) and 554 levels with valid specs', () => {
+  it('contains all 40 packs (31 original + 3 Heavy + 3 Mirror + 3 experimental) and 563 levels with valid specs', () => {
     expect(campaign.packs.length).toBe(40);
     const allIds = Object.keys(campaign.levels);
-    expect(allIds.length).toBe(554);
+    expect(allIds.length).toBe(563);
 
     for (const id of allIds) {
       const level = campaign.levels[id];

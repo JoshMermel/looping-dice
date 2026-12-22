@@ -162,9 +162,21 @@ export function mountHomeView(root: HTMLElement): () => void {
 
   for (const pack of campaign.packs) {
     const isExpanded = expanded.has(pack.slug);
-    const completedCount = pack.levelIds.filter(
-      (id) => typeof highscores[id] === 'number',
-    ).length;
+    let completedCount = 0;
+    let perfectCount = 0;
+    for (const id of pack.levelIds) {
+      const hs = highscores[id];
+      if (typeof hs === 'number') {
+        completedCount += 1;
+        const level = campaign.levels[id];
+        if (level && hs <= level.fourStar) {
+          perfectCount += 1;
+        }
+      }
+    }
+    const isAllPerfect = pack.levelIds.length > 0 && perfectCount === pack.levelIds.length;
+    const isAllDone = pack.levelIds.length > 0 && completedCount === pack.levelIds.length;
+    const badgeStateClass = isAllPerfect ? ' is-all-perfect' : isAllDone ? ' is-all-done' : '';
 
     const section = el('section', {
       className: `pack-card${isExpanded ? ' is-expanded' : ''}`,
@@ -234,7 +246,7 @@ export function mountHomeView(root: HTMLElement): () => void {
       el(
         'span',
         {
-          className: `pack-progress${completedCount === pack.levelIds.length ? ' is-all-done' : ''}`,
+          className: `pack-progress${badgeStateClass}`,
         },
         `${completedCount} / ${pack.levelIds.length}`,
       ),

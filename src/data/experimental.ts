@@ -91,6 +91,8 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
   {
     id: 'exp_heavy_1',
     opt: 4, // 3-blue horizontal line intro on clean red bg (Basic opt: 1!)
+    threeStar: 5,
+    twoStar: 7,
     numRows: 3,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -99,44 +101,16 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     tutorialText: 'heavy_overview_helptext',
   },
   {
-    id: 'exp_heavy_2',
-    opt: 5, // Symmetric stripe start -> corner-weight finish
-    numRows: 3,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 3', 'W 3', '0', '2', '2', '0', '2', '2', '0'],
-    goal: ['W 3', '2', '2', '0', '0', '0', '2', '2', 'W 3'],
-    tutorialText: 'heavy_parking_helptext',
-  },
-  {
-    id: 'exp_heavy_plus',
-    theme: 'plus',
-    opt: 4,
-    numRows: 3,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 3', '2', '3', '2', '2', '2', '3', '2', 'W 3'],
-    goal: ['W 3', 'W 3', '2', '3', '3', '2', '2', '2', '2'],
-  },
-  {
-    id: 'exp_heavy_stack_up',
-    theme: 'stack_up',
+    id: 'exp_heavy_tower_a',
+    theme: 'tower',
     opt: 6,
+    threeStar: 7,
     numRows: 4,
-    numCols: 2,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['0', '1', '2', '3', 'W 4', 'W 4', '4', '4'],
-    goal: ['0', 'W 4', '1', '4', '2', '4', '3', 'W 4'],
-  },
-  {
-    id: 'exp_heavy_diag_a',
-    theme: 'diag',
-    opt: 6,
-    numRows: 3,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 0', '2', '3', '1', 'W 1', '1', '1', '1', 'W 1'],
-    goal: ['W 1', '1', '3', '1', 'W 0', '1', '2', '1', 'W 1'],
+    initial: ['0', '0', '0', '0', 'W 0', '0', '0', '0', '0', '1', 'W 2', '3'],
+    goal: ['0', 'W 0', '0', '0', '1', '0', '0', 'W 2', '0', '0', '3', '0'],
+    tutorialText: 'heavy_parking_helptext',
   },
   {
     id: 'exp_heavy_rotate_center_a',
@@ -159,24 +133,55 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
     goal: ['1', '1', '3', '1', 'W 1', '3', '1', '1', '3', '1', 'W 1', '3'],
   },
   {
-    id: 'exp_heavy_flag_a',
-    theme: 'flag',
+    id: 'exp_heavy_big_plus_b',
+    theme: 'big_plus',
+    opt: 8,
+    numRows: 5,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['1', '1', 'W 1', '1', '3', '1', '3', 'W 3', '3', '1', '3', '1', 'W 1', '1', '1'],
+    goal: ['1', '1', '3', '1', '3', '1', 'W 3', 'W 1', 'W 1', '1', '3', '1', '1', '1', '3'],
+  },
+  {
+    id: 'exp_heavy_diag_a',
+    theme: 'diag',
     opt: 6,
     numRows: 3,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 0', 'W 1', 'W 2', '3', '0', '1', '2', '3', '0'],
-    goal: ['0', '0', 'W 0', '1', 'W 2', '3', 'W 1', '2', '3'],
+    initial: ['W 0', '2', '3', '1', 'W 1', '1', '1', '1', 'W 1'],
+    goal: ['W 1', '1', '3', '1', 'W 0', '1', '2', '1', 'W 1'],
   },
   {
-    id: 'exp_heavy_tower_a',
-    theme: 'tower',
-    opt: 6,
-    numRows: 4,
+    id: 'exp_heavy_plus',
+    theme: 'plus',
+    opt: 4,
+    threeStar: 5,
+    twoStar: 7,
+    numRows: 3,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['0', '0', '0', '0', 'W 0', '0', '0', '0', '0', '1', 'W 2', '3'],
-    goal: ['0', 'W 0', '0', '0', '1', '0', '0', 'W 2', '0', '0', '3', '0'],
+    initial: ['W 3', '2', '3', '2', '2', '2', '3', '2', 'W 3'],
+    goal: ['W 3', 'W 3', '2', '3', '3', '2', '2', '2', '2'],
+  },
+  {
+    id: 'exp_heavy_2',
+    opt: 5, // Symmetric stripe start -> corner-weight finish
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 3', 'W 3', '0', '2', '2', '0', '2', '2', '0'],
+    goal: ['W 3', '2', '2', '0', '0', '0', '2', '2', 'W 3'],
+  },
+  {
+    id: 'exp_heavy_stack_up',
+    theme: 'stack_up',
+    opt: 6,
+    numRows: 4,
+    numCols: 2,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['0', '1', '2', '3', 'W 4', 'W 4', '4', '4'],
+    goal: ['0', 'W 4', '1', '4', '2', '4', '3', 'W 4'],
   },
   {
     id: 'exp_heavy_icy_river',
@@ -203,86 +208,6 @@ const HEAVY_BEGINNER_SPECS: DraftLevelSpec[] = [
 // --- Heavy (Intermediate): H11–H23 ---
 const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
   {
-    id: 'exp_heavy_aligned_2x3',
-    theme: 'detour',
-    opt: 8, // 2x3 aligned columns with 3 top weights (Basic opt: 2!)
-    numRows: 2,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 3', 'W 0', 'W 2', '3', '0', '2'],
-    goal: ['W 0', 'W 2', 'W 3', '0', '2', '3'],
-  },
-  {
-    id: 'exp_heavy_rotate_180_b',
-    theme: 'rotate_180',
-    opt: 8,
-    numRows: 3,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['3', 'W 3', '0', 'W 3', '3', 'W 1', '0', 'W 1', '2'],
-    goal: ['2', 'W 1', '0', 'W 1', '3', 'W 3', '0', 'W 3', '3'],
-  },
-  {
-    id: 'exp_heavy_big_plus_b',
-    theme: 'big_plus',
-    opt: 8,
-    numRows: 5,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['1', '1', 'W 1', '1', '3', '1', '3', 'W 3', '3', '1', '3', '1', 'W 1', '1', '1'],
-    goal: ['1', '1', '3', '1', '3', '1', 'W 3', 'W 1', 'W 1', '1', '3', '1', '1', '1', '3'],
-  },
-  {
-    id: 'exp_heavy_tower_b',
-    theme: 'tower',
-    opt: 8,
-    numRows: 4,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['0', 'W 0', '0', '0', 'W 0', '0', '0', 'W 0', '0', '1', 'W 2', '3'],
-    goal: ['0', 'W 0', '0', '0', '1', '0', '0', 'W 2', '0', 'W 0', '3', 'W 0'],
-  },
-  {
-    id: 'exp_heavy_join_edges_a',
-    theme: 'join_edges',
-    opt: 8,
-    numRows: 4,
-    numCols: 4,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 2', '2', '2', '1', '2', '2', 'W 2', '1', '2', 'W 2', '2', '1', '1', '1', '1', 'W 0'],
-    goal: ['1', '1', '1', '2', '1', '1', '2', 'W 2', '1', '2', 'W 2', '2', '2', 'W 2', '2', 'W 0'],
-  },
-  {
-    id: 'exp_heavy_bicolor_31_a',
-    theme: 'bicolor_31',
-    opt: 8,
-    numRows: 4,
-    numCols: 4,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 1', '3', '3', '3', '3', '1', 'W 3', '1', '1', 'W 1', '3', '1', '3', '1', '1', 'W 3'],
-    goal: ['3', '3', 'W 3', '3', '3', '3', 'W 3', '3', '1', '1', 'W 1', '1', '1', '1', 'W 1', '1'],
-  },
-  {
-    id: 'exp_heavy_swap_stairs_a',
-    theme: 'swap_stairs',
-    opt: 8,
-    numRows: 4,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['1', 'W 1', '1', '1', '1', '2', '1', '2', '2', '2', 'W 2', '2'],
-    goal: ['2', '2', '2', '2', 'W 2', '1', '2', 'W 1', '1', '1', '1', '1'],
-  },
-  {
-    id: 'exp_heavy_not_equals_a',
-    theme: 'not_equals',
-    opt: 8,
-    numRows: 5,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['1', 'W 2', '1', '2', 'W 2', '2', '1', 'W 2', '1', '2', 'W 2', '2', '1', 'W 2', '1'],
-    goal: ['2', 'W 2', '2', '1', '1', '1', 'W 2', 'W 2', 'W 2', '1', '1', '1', '2', 'W 2', '2'],
-  },
-  {
     id: 'exp_heavy_ring',
     theme: 'ring',
     opt: 9,
@@ -303,6 +228,117 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     ],
   },
   {
+    id: 'exp_heavy_flag_a',
+    theme: 'flag',
+    opt: 6,
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 0', 'W 1', 'W 2', '3', '0', '1', '2', '3', '0'],
+    goal: ['0', '0', 'W 0', '1', 'W 2', '3', 'W 1', '2', '3'],
+  },
+  {
+    id: 'exp_heavy_d15_rot90_4w',
+    theme: 'corners_again',
+    opt: 6, // D15 4W hollow plus (plain center 1), 90-deg corner rotation (Basic opt: 4)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['2', 'W 1', '3', 'W 1', '1', 'W 1', '1', 'W 1', '0'],
+    goal: ['1', 'W 1', '2', 'W 1', '1', 'W 1', '0', 'W 1', '3'],
+  },
+  {
+    id: 'exp_heavy_d27_4w',
+    theme: 'rotate_square',
+    opt: 6, // D27 with 4W L-frame (plain (2,2) corner), exact 90-deg rotation (Basic opt: 4)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['0', '2', 'W 1', '1', '3', 'W 1', 'W 1', 'W 1', '1'],
+    goal: ['1', '0', 'W 1', '3', '2', 'W 1', 'W 1', 'W 1', '1'],
+  },
+  {
+    id: 'exp_heavy_aligned_2x3',
+    theme: 'detour',
+    opt: 8, // 2x3 aligned columns with 3 top weights (Basic opt: 2!)
+    numRows: 2,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 3', 'W 0', 'W 2', '3', '0', '2'],
+    goal: ['W 0', 'W 2', 'W 3', '0', '2', '3'],
+  },
+  {
+    id: 'exp_heavy_pop_out_diag',
+    theme: 'pop_out',
+    opt: 8, // h_cw_pop_out with symmetric 4W diagonal locks (Basic opt: 2!)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 0', '0', '3', '0', '0', 'W 3', 'W 3', '3', '0', '3', '3', 'W 0'],
+    goal: ['W 0', '0', '0', '0', '0', 'W 0', 'W 3', '3', '3', '3', '3', 'W 3'],
+  },
+  {
+    id: 'exp_heavy_burger_col1',
+    theme: 'upside_down_burger',
+    opt: 8, // s_upside_down_burger with center-column 4W locks (Basic opt: 5)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['0', 'W 1', '0', '0', 'W 0', '0', '3', 'W 3', '3', '0', 'W 1', '0'],
+    goal: ['0', 'W 1', '0', '3', 'W 3', '3', '0', 'W 0', '0', '0', 'W 1', '0'],
+  },
+  {
+    id: 'exp_heavy_join_edges_a',
+    theme: 'join_edges',
+    opt: 8,
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 2', '2', '2', '1', '2', '2', 'W 2', '1', '2', 'W 2', '2', '1', '1', '1', '1', 'W 0'],
+    goal: ['1', '1', '1', '2', '1', '1', '2', 'W 2', '1', '2', 'W 2', '2', '2', 'W 2', '2', 'W 0'],
+  },
+  {
+    id: 'exp_heavy_bicolor_31_a',
+    theme: 'bicolor_31',
+    opt: 8,
+    threeStar: 11,
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 1', '3', '3', '3', '3', '1', 'W 3', '1', '1', 'W 1', '3', '1', '3', '1', '1', 'W 3'],
+    goal: ['3', '3', 'W 3', '3', '3', '3', 'W 3', '3', '1', '1', 'W 1', '1', '1', '1', 'W 1', '1'],
+  },
+  {
+    id: 'exp_heavy_not_equals_a',
+    theme: 'not_equals',
+    opt: 8,
+    numRows: 5,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['1', 'W 2', '1', '2', 'W 2', '2', '1', 'W 2', '1', '2', 'W 2', '2', '1', 'W 2', '1'],
+    goal: ['2', 'W 2', '2', '1', '1', '1', 'W 2', 'W 2', 'W 2', '1', '1', '1', '2', 'W 2', '2'],
+  },
+  {
+    id: 'exp_heavy_preserve_col_stagger',
+    theme: 'preserve_column',
+    opt: 8, // g_preserve_column with staggered 4W locks (Basic opt: 5)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 0', '3', '2', '2', 'W 3', '2', '2', 'W 3', '2', '2', '3', 'W 1'],
+    goal: ['W 1', '3', '2', '2', 'W 3', '2', '2', 'W 3', '2', '2', '3', 'W 0'],
+  },
+  {
+    id: 'exp_heavy_make_columns_sym',
+    theme: 'make_columns',
+    opt: 9,
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['2', 'W 2', '2', '1', 'W 2', '1', '1', 'W 0', '1', '0', 'W 0', '0'],
+    goal: ['2', 'W 0', '1', 'W 2', '0', '1', 'W 2', '0', '1', '2', 'W 0', '1'],
+  },
+  {
     id: 'exp_heavy_quad_horizontal_stripe_b',
     theme: 'quad_horizontal_stripe',
     opt: 9,
@@ -311,6 +347,30 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', 'W 0', '0', '0', 'W 0', '0', '1', 'W 1', '1', '1', 'W 1', '1'],
     goal: ['0', 'W 0', '0', '1', 'W 1', '1', '0', 'W 0', '0', '1', 'W 1', '1'],
+  },
+];
+
+// --- Heavy (Advanced): H24–H35 ---
+const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
+  {
+    id: 'exp_heavy_rotate_180_b',
+    theme: 'rotate_180',
+    opt: 8,
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['3', 'W 3', '0', 'W 3', '3', 'W 1', '0', 'W 1', '2'],
+    goal: ['2', 'W 1', '0', 'W 1', '3', 'W 3', '0', 'W 3', '3'],
+  },
+  {
+    id: 'exp_heavy_make_square_h24',
+    theme: 'make_square',
+    opt: 9, // make_square with H24's diagonal 4W lock pattern WW.W....W -> W.W.W.W.. (Basic opt: 5)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 3', 'W 0', '3', 'W 1', '3', '1', '3', '0', 'W 3'],
+    goal: ['W 3', '1', 'W 1', '0', 'W 3', '3', 'W 0', '3', '3'],
   },
   {
     id: 'exp_heavy_keyhole_3x3_mid',
@@ -323,43 +383,19 @@ const HEAVY_INTERMEDIATE_SPECS: DraftLevelSpec[] = [
     goal: ['W 2', 'W 3', '2', '2', '2', '2', '2', 'W 0', 'W 2'],
   },
   {
-    id: 'exp_heavy_ring_c_corner',
-    theme: 'ring',
-    opt: 10,
-    numRows: 4,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['1', 'W 1', '1', '1', 'W 3', '1', '1', 'W 1', '1', '3', 'W 3', '3'],
-    goal: ['1', '1', 'W 3', 'W 1', '1', '3', '1', '1', 'W 3', 'W 1', '1', '3'],
-  },
-  {
-    id: 'exp_heavy_swap_stairs_b',
+    id: 'exp_heavy_swap_stairs_h22locks',
     theme: 'swap_stairs',
-    opt: 10,
+    opt: 10, // swap_stairs colors with H22's staggered lock finish (..WW....WW..; Basic opt: 6)
     numRows: 4,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['1', 'W 1', '1', '1', 'W 1', '2', '1', 'W 2', '2', '2', 'W 2', '2'],
-    goal: ['W 2', 'W 2', '2', '2', '2', '1', '2', '1', '1', '1', 'W 1', 'W 1'],
-  },
-];
-
-// --- Heavy (Advanced): H24–H35 ---
-const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
-  {
-    id: 'exp_heavy_plus_sym_4w',
-    theme: 'plus',
-    opt: 9, // Very hard 4W diagonally symmetric start & goal
-    numRows: 3,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 3', 'W 2', '3', 'W 2', '2', '2', '3', '2', 'W 3'],
-    goal: ['W 3', '3', 'W 2', '3', 'W 3', '2', 'W 2', '2', '2'],
+    goal: ['2', '2', 'W 2', 'W 2', '2', '1', '2', '1', 'W 1', 'W 1', '1', '1'],
   },
   {
     id: 'exp_heavy_triple_stripe_c',
     theme: 'triple_stripe',
-    opt: 10, // Very hard 5W 3x3 showcase
+    opt: 10, // Sole 5W 3x3 showcase
     numRows: 3,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -367,49 +403,9 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     goal: ['1', 'W 2', '3', 'W 1', 'W 2', 'W 3', '1', 'W 2', '3'],
   },
   {
-    id: 'exp_heavy_keyhole_3x3_rows',
-    theme: 'keyhole',
-    opt: 10, // Classic 3x3 swap_rows with 4W chain-unlockable keyhole
-    numRows: 3,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 0', 'W 0', '0', '2', '2', '2', '3', 'W 3', 'W 3'],
-    goal: ['W 3', 'W 3', '3', '2', '2', '2', '0', 'W 0', 'W 0'],
-  },
-  {
-    id: 'exp_heavy_bicolor_31_c',
-    theme: 'bicolor_31',
-    opt: 10,
-    numRows: 4,
-    numCols: 4,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['W 1', '3', '3', '3', '3', '1', 'W 3', '1', '1', 'W 1', '3', '1', '3', '1', '1', 'W 3'],
-    goal: ['3', 'W 3', '3', '3', 'W 3', '3', '3', '3', '1', '1', '1', 'W 1', '1', '1', 'W 1', '1'],
-  },
-  {
-    id: 'exp_heavy_quad_stripe',
-    theme: 'quad_stripe',
-    opt: 10, // 4x4 5W quad_stripe (red W0 row + W2)
-    numRows: 4,
-    numCols: 4,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: [
-      'W 0', 'W 0', 'W 0', 'W 0',
-      '1', '1', '1', '1',
-      '2', 'W 2', '2', '2',
-      '3', '3', '3', '3',
-    ],
-    goal: [
-      'W 0', '1', '2', '3',
-      'W 0', '1', 'W 2', '3',
-      'W 0', '1', '2', '3',
-      'W 0', '1', '2', '3',
-    ],
-  },
-  {
     id: 'exp_heavy_keep_bottom_6w',
     theme: 'keep_bottom_stripe',
-    opt: 11, // Upgraded H24: ALL 3 greens heavy + main diagonal W0,W1,W2 (Basic opt: 8!)
+    opt: 11, // All 3 greens heavy + main diagonal W0,W1,W2 (Basic opt: 8)
     numRows: 4,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -427,14 +423,24 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     goal: ['0', '2', 'W 0', '2', 'W 0', 'W 2', 'W 0', '2', '0', '2'],
   },
   {
-    id: 'exp_heavy_make_square_c',
-    theme: 'make_square',
-    opt: 12, // 2nd 5W 3x3 (swap with HX reserve if you prefer only one 5W 3x3)
-    numRows: 3,
-    numCols: 3,
+    id: 'exp_heavy_keep_two_stripes_7w',
+    theme: 'keep_two_stripes',
+    opt: 12, // A33/L26/M33 layout with 7W green L-frame sameW (Basic opt: 8)
+    numRows: 4,
+    numCols: 4,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['3', 'W 0', '3', 'W 1', 'W 3', 'W 1', '3', 'W 0', '3'],
-    goal: ['3', 'W 1', 'W 1', 'W 0', '3', '3', 'W 0', '3', 'W 3'],
+    initial: [
+      'W 3', '0', '0', '0',
+      'W 3', '1', '1', '1',
+      'W 3', '2', '2', '2',
+      'W 3', 'W 3', 'W 3', 'W 3',
+    ],
+    goal: [
+      'W 3', '0', '1', '2',
+      'W 3', '0', '1', '2',
+      'W 3', '0', '1', '2',
+      'W 3', 'W 3', 'W 3', 'W 3',
+    ],
   },
   {
     id: 'exp_heavy_staircase_sym',
@@ -445,16 +451,6 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['0', 'W 0', '0', '1', 'W 1', '1', '3', 'W 3', '3', '1', 'W 1', '1', '0', 'W 0', '0'],
     goal: ['0', 'W 0', '0', 'W 0', '0', '3', '0', 'W 3', '1', '3', '1', 'W 1', '1', 'W 1', '1'],
-  },
-  {
-    id: 'exp_heavy_not_equals_spine',
-    theme: 'not_equals',
-    opt: 13,
-    numRows: 5,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['1', '2', '1', '2', 'W 2', '2', 'W 1', 'W 2', 'W 1', '2', 'W 2', '2', '1', '2', '1'],
-    goal: ['2', 'W 2', '2', '1', 'W 1', '1', '2', 'W 2', '2', '1', 'W 1', '1', '2', 'W 2', '2'],
   },
   {
     id: 'exp_heavy_swap_triangles_rot180_b',
@@ -477,14 +473,24 @@ const HEAVY_ADVANCED_SPECS: DraftLevelSpec[] = [
     ],
   },
   {
-    id: 'exp_heavy_stratego_b',
-    theme: 'stratego',
-    opt: 14,
+    id: 'exp_heavy_magnets_4w',
+    theme: 'magnets',
+    opt: 14, // a_magnets 5x2 with 4W left-col locks sameW (Basic opt: 6!)
+    numRows: 5,
+    numCols: 2,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 1', '1', 'W 2', '2', '2', '2', 'W 2', '2', 'W 1', '1'],
+    goal: ['W 2', '2', 'W 1', '1', '2', '2', 'W 1', '1', 'W 2', '2'],
+  },
+  {
+    id: 'exp_heavy_pinwheel_5w',
+    theme: 'thin_pinwheel',
+    opt: 14, // s_thin_pinwheel 5x3 with 5W center-col locks sameW (Basic opt: 3!)
     numRows: 5,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['0', '3', '2', '0', 'W 3', '2', 'W 0', 'W 3', 'W 2', '0', 'W 3', '2', '0', '3', '2'],
-    goal: ['2', '3', '0', '2', 'W 3', '0', 'W 2', 'W 3', 'W 0', '2', 'W 3', '0', '2', '3', '0'],
+    initial: ['2', 'W 0', '2', '2', 'W 0', '2', '0', 'W 0', '3', '2', 'W 3', '2', '2', 'W 3', '2'],
+    goal: ['2', 'W 3', '2', '2', 'W 3', '2', '3', 'W 0', '0', '2', 'W 0', '2', '2', 'W 0', '2'],
   },
 ];
 
@@ -512,8 +518,138 @@ const HEAVY_GRANDMASTER_SPEC: DraftLevelSpec = {
   ],
 };
 
-// --- Heavy (Experimental) reserve & comparison pool: HX1–HX12 ---
+// --- Heavy (Experimental) reserve & comparison pool ---
 const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
+  {
+    id: 'exp_heavy_pop_out_col2',
+    theme: 'pop_out',
+    opt: 11, // Alt pop_out: all 4 popped-out cells in col 2 are heavy (Basic opt: 2!)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['0', '0', 'W 3', '0', '0', 'W 3', '3', '3', 'W 0', '3', '3', 'W 0'],
+    goal: ['0', '0', 'W 0', '0', '0', 'W 0', '3', '3', 'W 3', '3', '3', 'W 3'],
+  },
+  {
+    id: 'exp_heavy_tower_b',
+    theme: 'tower',
+    opt: 8, // Old H14 (moved to HX to avoid duping H2 tower)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['0', 'W 0', '0', '0', 'W 0', '0', '0', 'W 0', '0', '1', 'W 2', '3'],
+    goal: ['0', 'W 0', '0', '0', '1', '0', '0', 'W 2', '0', 'W 0', '3', 'W 0'],
+  },
+  {
+    id: 'exp_heavy_swap_stairs_a',
+    theme: 'swap_stairs',
+    opt: 8, // Old H17 (moved to HX in favor of H27 swap_stairs_h22locks)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['1', 'W 1', '1', '1', '1', '2', '1', '2', '2', '2', 'W 2', '2'],
+    goal: ['2', '2', '2', '2', 'W 2', '1', '2', 'W 1', '1', '1', '1', '1'],
+  },
+  {
+    id: 'exp_heavy_plus_sym_4w',
+    theme: 'plus',
+    opt: 9, // Old H24 (moved to HX to avoid duping H7 plus)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 3', 'W 2', '3', 'W 2', '2', '2', '3', '2', 'W 3'],
+    goal: ['W 3', '3', 'W 2', '3', 'W 3', '2', 'W 2', '2', '2'],
+  },
+  {
+    id: 'exp_heavy_keyhole_3x3_rows',
+    theme: 'keyhole',
+    opt: 10, // Old H26 (moved to HX in favor of H26 keyhole_3x3_mid)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 0', 'W 0', '0', '2', '2', '2', '3', 'W 3', 'W 3'],
+    goal: ['W 3', 'W 3', '3', '2', '2', '2', '0', 'W 0', 'W 0'],
+  },
+  {
+    id: 'exp_heavy_ring_c_corner',
+    theme: 'ring',
+    opt: 10, // Old H22 (moved to HX to avoid duping H4 ring)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['1', 'W 1', '1', '1', 'W 3', '1', '1', 'W 1', '1', '3', 'W 3', '3'],
+    goal: ['1', '1', 'W 3', 'W 1', '1', '3', '1', '1', 'W 3', 'W 1', '1', '3'],
+  },
+  {
+    id: 'exp_heavy_swap_stairs_b',
+    theme: 'swap_stairs',
+    opt: 10, // Old H23 (replaced by H27 swap_stairs_h22locks)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['1', 'W 1', '1', '1', 'W 1', '2', '1', 'W 2', '2', '2', 'W 2', '2'],
+    goal: ['W 2', 'W 2', '2', '2', '2', '1', '2', '1', '1', '1', 'W 1', 'W 1'],
+  },
+  {
+    id: 'exp_heavy_bicolor_31_c',
+    theme: 'bicolor_31',
+    opt: 10, // Old H27 (moved to HX to avoid duping H19 bicolor_31)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['W 1', '3', '3', '3', '3', '1', 'W 3', '1', '1', 'W 1', '3', '1', '3', '1', '1', 'W 3'],
+    goal: ['3', 'W 3', '3', '3', 'W 3', '3', '3', '3', '1', '1', '1', 'W 1', '1', '1', 'W 1', '1'],
+  },
+  {
+    id: 'exp_heavy_quad_stripe',
+    theme: 'quad_stripe',
+    opt: 10, // Old H28 (moved to HX since H36 covers quad_stripe)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: [
+      'W 0', 'W 0', 'W 0', 'W 0',
+      '1', '1', '1', '1',
+      '2', 'W 2', '2', '2',
+      '3', '3', '3', '3',
+    ],
+    goal: [
+      'W 0', '1', '2', '3',
+      'W 0', '1', 'W 2', '3',
+      'W 0', '1', '2', '3',
+      'W 0', '1', '2', '3',
+    ],
+  },
+  {
+    id: 'exp_heavy_make_square_c',
+    theme: 'make_square',
+    opt: 12, // Old H31 (extra 5W 3x3; replaced by H25 make_square_h24)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['3', 'W 0', '3', 'W 1', 'W 3', 'W 1', '3', 'W 0', '3'],
+    goal: ['3', 'W 1', 'W 1', 'W 0', '3', '3', 'W 0', '3', 'W 3'],
+  },
+  {
+    id: 'exp_heavy_not_equals_spine',
+    theme: 'not_equals',
+    opt: 13, // Old H33 (moved to HX to avoid duping H20 not_equals)
+    numRows: 5,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['1', '2', '1', '2', 'W 2', '2', 'W 1', 'W 2', 'W 1', '2', 'W 2', '2', '1', '2', '1'],
+    goal: ['2', 'W 2', '2', '1', 'W 1', '1', '2', 'W 2', '2', '1', 'W 1', '1', '2', 'W 2', '2'],
+  },
+  {
+    id: 'exp_heavy_stratego_b',
+    theme: 'stratego',
+    opt: 14, // Old H35 (cut: middle weights mostly ignorable via perimeter)
+    numRows: 5,
+    numCols: 3,
+    moveFactorySpec: 'BASIC|BASIC|HEAVY',
+    initial: ['0', '3', '2', '0', 'W 3', '2', 'W 0', 'W 3', 'W 2', '0', 'W 3', '2', '0', '3', '2'],
+    goal: ['2', '3', '0', '2', 'W 3', '0', 'W 2', 'W 3', 'W 0', '2', 'W 3', '0', '2', '3', '0'],
+  },
   {
     id: 'exp_heavy_1_green_bg',
     opt: 5, // Alt H1: 3-blue horizontal line WITH green accents [0,3,0] (Basic opt: 1!)
@@ -527,7 +663,7 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
   {
     id: 'exp_heavy_aligned_3w',
     theme: 'detour',
-    opt: 7, // Old H12: 3x3 version (compare with 2x3 H11)
+    opt: 7, // 3x3 version (compare with 2x3 H15)
     numRows: 3,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -535,19 +671,9 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     goal: ['W 0', 'W 2', 'W 3', '0', '2', '3', '0', '2', '3'],
   },
   {
-    id: 'exp_heavy_make_columns_sym',
-    theme: 'make_columns',
-    opt: 9, // Old H23 (maybe)
-    numRows: 4,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['2', 'W 2', '2', '1', 'W 2', '1', '1', 'W 0', '1', '0', 'W 0', '0'],
-    goal: ['2', 'W 0', '1', 'W 2', '0', '1', 'W 2', '0', '1', '2', 'W 0', '1'],
-  },
-  {
     id: 'exp_heavy_keep_bottom_sym',
     theme: 'keep_bottom_stripe',
-    opt: 9, // Old H24 (compare with all-3-green H29)
+    opt: 9, // Compare with all-3-green H29
     numRows: 4,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -557,7 +683,7 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
   {
     id: 'exp_heavy_bicolor_31_b',
     theme: 'bicolor_31',
-    opt: 9, // Old H25 (extra bicolor_31 variant)
+    opt: 9, // Extra bicolor_31 variant
     numRows: 4,
     numCols: 4,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -567,7 +693,7 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
   {
     id: 'exp_heavy_keyhole_3x3_diag',
     theme: 'keyhole',
-    opt: 9, // Old H47 (alt to H21 / old H48)
+    opt: 9, // Alt to H26 keyhole_3x3_mid
     numRows: 3,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -577,7 +703,7 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
   {
     id: 'exp_heavy_solo_cell_c',
     theme: 'solo_cell',
-    opt: 10, // Old H29 (extra 5W 3x3)
+    opt: 10, // Extra 5W 3x3
     numRows: 3,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -587,7 +713,7 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
   {
     id: 'exp_heavy_not_equals_cross',
     theme: 'not_equals',
-    opt: 12, // Old H38 (alt to H33 / old H39)
+    opt: 12,
     numRows: 5,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -597,7 +723,7 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
   {
     id: 'exp_heavy_staircase_a',
     theme: 'staircase',
-    opt: 13, // Old H41 (alt to H32 / old H40)
+    opt: 13,
     numRows: 5,
     numCols: 3,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -607,7 +733,7 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
   {
     id: 'exp_heavy_swap_triangles_rot180_a',
     theme: 'swap_triangles',
-    opt: 14, // Old H43 (alt to H34 / old H42)
+    opt: 14,
     numRows: 4,
     numCols: 4,
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
@@ -677,26 +803,6 @@ const HEAVY_EXPERIMENTAL_SPECS: DraftLevelSpec[] = [
     moveFactorySpec: 'BASIC|BASIC|HEAVY',
     initial: ['2', 'W 1', '3', 'W 1', 'W 1', 'W 1', '1', 'W 1', '0'],
     goal: ['0', 'W 1', '1', 'W 1', 'W 1', 'W 1', '3', 'W 1', '2'],
-  },
-  {
-    id: 'exp_heavy_d15_rot90_4w',
-    theme: 'corners_again',
-    opt: 6, // D15 4W hollow plus (plain center 1), 90-deg corner rotation (Basic opt: 4)
-    numRows: 3,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['2', 'W 1', '3', 'W 1', '1', 'W 1', '1', 'W 1', '0'],
-    goal: ['1', 'W 1', '2', 'W 1', '1', 'W 1', '0', 'W 1', '3'],
-  },
-  {
-    id: 'exp_heavy_d27_4w',
-    theme: 'rotate_square',
-    opt: 6, // D27 with 4W L-frame (plain (2,2) corner), exact 90-deg rotation (Basic opt: 4)
-    numRows: 3,
-    numCols: 3,
-    moveFactorySpec: 'BASIC|BASIC|HEAVY',
-    initial: ['0', '2', 'W 1', '1', '3', 'W 1', 'W 1', 'W 1', '1'],
-    goal: ['1', '0', 'W 1', '3', '2', 'W 1', 'W 1', 'W 1', '1'],
   },
   {
     id: 'exp_heavy_d27_rot180_5w',
