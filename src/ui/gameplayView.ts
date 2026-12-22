@@ -1,9 +1,11 @@
-import { ThemeMode } from '../data/strings';
+import { ThemeMode, UNLIMITED_MOVES } from '../data/strings';
 import { GameSession, GameplayParams } from '../engine/gameSession';
 import { Bounds } from '../engine/types';
 import {
   playBlockedSound,
   playMoveSound,
+  playRedoSound,
+  playResetSound,
   playUndoSound,
   playWinSound,
 } from '../sound';
@@ -245,10 +247,24 @@ export function mountGameplayView(
   };
 
   const session = new GameSession(params, {
-    onMove: (kind) => {
-      if (kind === 'move') playMoveSound();
-      else if (kind === 'undo' || kind === 'redo') playUndoSound();
-      else if (kind === 'blocked') playBlockedSound();
+    onMove: (event) => {
+      switch (event.kind) {
+        case 'move':
+          playMoveSound(event.moveType, event.moveIndex, event.depth);
+          break;
+        case 'undo':
+          playUndoSound(event.moveIndex);
+          break;
+        case 'redo':
+          playRedoSound(event.moveIndex);
+          break;
+        case 'blocked':
+          playBlockedSound(event.reason);
+          break;
+        case 'reset':
+          playResetSound();
+          break;
+      }
     },
     onStateChange: () => {
       syncControls();
@@ -257,7 +273,8 @@ export function mountGameplayView(
     },
     onWin: (moves) => {
       persist();
-      playWinSound();
+      const isPerfect = !isInfinity && moves <= (params.fourStar ?? UNLIMITED_MOVES);
+      playWinSound(isPerfect);
       dialogs.recordAndOpenWin(moves);
       syncControls();
     },

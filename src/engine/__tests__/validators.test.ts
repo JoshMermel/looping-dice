@@ -279,4 +279,48 @@ describe('MoveValidators', () => {
     expect(lines.length).toBe(2);
     expect(lines[0].endsWith('.')).toBe(false);
   });
+
+  it('tags IllegalMove with validator-specific BlockReason and prioritizes CombinedValidator', () => {
+    const heavyBoard = GameBoard.fromStrings(2, 2, ['W 0', 'W 1', '2', '3']);
+    const heavyRes = new HeavyValidator().validate(
+      new BasicMove(Axis.HORIZONTAL, Direction.FORWARD, 0, 2, 2),
+      heavyBoard,
+    );
+    expect(isIllegalMove(heavyRes) && heavyRes.reason).toBe('heavy');
+
+    const staticBoard = GameBoard.fromStrings(2, 2, ['F 0', '1', '2', '3']);
+    const staticRes = new StaticCellsValidator().validate(
+      new BasicMove(Axis.HORIZONTAL, Direction.FORWARD, 0, 2, 2),
+      staticBoard,
+    );
+    expect(isIllegalMove(staticRes) && staticRes.reason).toBe('static');
+
+    const dynRes = new DynamicBlockingValidator().validate(
+      new BasicMove(Axis.HORIZONTAL, Direction.BACKWARD, 0, 2, 2),
+      staticBoard,
+    );
+    expect(isIllegalMove(dynRes) && dynRes.reason).toBe('dynamic');
+
+    const arrowsBoard = GameBoard.fromStrings(2, 2, ['H 0', '1', '2', '3']);
+    const arrowsRes = new ArrowsValidator().validate(
+      new BasicMove(Axis.VERTICAL, Direction.FORWARD, 0, 2, 2),
+      arrowsBoard,
+    );
+    expect(isIllegalMove(arrowsRes) && arrowsRes.reason).toBe('arrows');
+
+    const enablerBoard = GameBoard.fromStrings(2, 2, ['E', '1', '2', '3']);
+    const enablerRes = new EnablerValidator().validate(
+      new BasicMove(Axis.HORIZONTAL, Direction.FORWARD, 1, 2, 2),
+      enablerBoard,
+    );
+    expect(isIllegalMove(enablerRes) && enablerRes.reason).toBe('enabler');
+
+    // CombinedValidator prioritizes physical jams ('heavy') over missing enabler ('enabler')
+    const comboBoard = GameBoard.fromStrings(2, 2, ['W 0', 'W 1', 'E', '3']);
+    const comboRes = new CombinedValidator([
+      new EnablerValidator(),
+      new HeavyValidator(),
+    ]).validate(new BasicMove(Axis.HORIZONTAL, Direction.FORWARD, 0, 2, 2), comboBoard);
+    expect(isIllegalMove(comboRes) && comboRes.reason).toBe('heavy');
+  });
 });

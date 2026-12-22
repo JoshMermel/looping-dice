@@ -1,7 +1,16 @@
 import { ThemeMode, validatorHelpText } from '../data/strings';
 import { GameBoard } from './board';
-import { IllegalMove, LegalMove, Move, isIllegalMove } from './moves';
+import { BlockReason, IllegalMove, LegalMove, Move, isIllegalMove } from './moves';
 import { Coord, Transition } from './types';
+
+const BLOCK_REASON_PRIORITY: readonly BlockReason[] = [
+  'heavy',
+  'static',
+  'dynamic',
+  'arrows',
+  'enabler',
+  'unknown',
+];
 
 export class MoveValidator {
   readonly validatorKey: string = 'NONE';
@@ -32,7 +41,7 @@ export class ArrowsValidator extends MoveValidator {
     }
     return illegalTransitions.length === 0
       ? move
-      : new IllegalMove(illegalTransitions, []);
+      : new IllegalMove(illegalTransitions, [], 'arrows');
   }
 }
 
@@ -50,7 +59,7 @@ export class DynamicBlockingValidator extends MoveValidator {
     }
     return illegalTransitions.length === 0
       ? move
-      : new IllegalMove(illegalTransitions, []);
+      : new IllegalMove(illegalTransitions, [], 'dynamic');
   }
 
   private movesOutOfBounds(t: Transition, numRows: number, numCols: number): boolean {
@@ -71,7 +80,7 @@ export class EnablerValidator extends MoveValidator {
         return move;
       }
     }
-    return new IllegalMove([], board.findEnablers());
+    return new IllegalMove([], board.findEnablers(), 'enabler');
   }
 }
 
@@ -84,7 +93,7 @@ export class StaticCellsValidator extends MoveValidator {
         illegalLocks.push({ row: t.y0, col: t.x0 });
       }
     }
-    return illegalLocks.length === 0 ? move : new IllegalMove(illegalLocks, []);
+    return illegalLocks.length === 0 ? move : new IllegalMove(illegalLocks, [], 'static');
   }
 }
 
@@ -98,7 +107,7 @@ export class HeavyValidator extends MoveValidator {
       }
     }
     const uniqueHeavy = dedupeCoords(heavyCoords);
-    return uniqueHeavy.length >= 2 ? new IllegalMove(uniqueHeavy, []) : move;
+    return uniqueHeavy.length >= 2 ? new IllegalMove(uniqueHeavy, [], 'heavy') : move;
   }
 }
 
@@ -141,7 +150,10 @@ export class CombinedValidator extends MoveValidator {
 
     const locks = dedupeCoords(illegalMoves.flatMap((m) => m.lockCoords));
     const keys = dedupeCoords(illegalMoves.flatMap((m) => m.keyCoords));
-    return new IllegalMove(locks, keys);
+    const reasons = new Set(illegalMoves.map((m) => m.reason));
+    const primaryReason =
+      BLOCK_REASON_PRIORITY.find((r) => reasons.has(r)) ?? 'unknown';
+    return new IllegalMove(locks, keys, primaryReason);
   }
 }
 

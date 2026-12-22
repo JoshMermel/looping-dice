@@ -68,15 +68,24 @@ export abstract class BaseMove implements Move {
   abstract toString(): string;
 }
 
+export type BlockReason = 'heavy' | 'static' | 'dynamic' | 'arrows' | 'enabler' | 'unknown';
+export type MoveSoundType = 'basic' | 'wide' | 'gear' | 'carousel' | 'lightning' | 'mirror';
+
 export class IllegalMove extends BaseMove {
   readonly kind = 'illegal' as const;
   readonly lockCoords: Coord[];
   readonly keyCoords: Coord[];
+  readonly reason: BlockReason;
 
-  constructor(lockCoords: Coord[] = [], keyCoords: Coord[] = []) {
+  constructor(
+    lockCoords: Coord[] = [],
+    keyCoords: Coord[] = [],
+    reason: BlockReason = 'unknown',
+  ) {
     super();
     this.lockCoords = lockCoords;
     this.keyCoords = keyCoords;
+    this.reason = reason;
   }
 
   animateProgress(_progress: number, board: GameBoard): void {
@@ -106,6 +115,7 @@ export class IllegalMove extends BaseMove {
 
 export abstract class LegalMove extends BaseMove {
   readonly kind = 'legal' as const;
+  abstract readonly soundType: MoveSoundType;
   readonly axis: Axis;
   readonly direction: Direction;
   readonly offset: number;
@@ -171,6 +181,8 @@ export abstract class LegalMove extends BaseMove {
 }
 
 export class BasicMove extends LegalMove {
+  readonly soundType = 'basic' as const;
+
   constructor(
     axis: Axis,
     direction: Direction,
@@ -202,6 +214,7 @@ export class BasicMove extends LegalMove {
 }
 
 export class WideMove extends LegalMove {
+  readonly soundType = 'wide' as const;
   readonly depth: number;
 
   constructor(
@@ -242,6 +255,8 @@ export class WideMove extends LegalMove {
 }
 
 export class GearMove extends LegalMove {
+  readonly soundType = 'gear' as const;
+
   constructor(
     axis: Axis,
     direction: Direction,
@@ -275,6 +290,8 @@ export class GearMove extends LegalMove {
 }
 
 export class CarouselMove extends LegalMove {
+  readonly soundType = 'carousel' as const;
+
   constructor(
     axis: Axis,
     direction: Direction,
@@ -356,6 +373,8 @@ export class CarouselMove extends LegalMove {
 }
 
 export class LightningMove extends LegalMove {
+  readonly soundType = 'lightning' as const;
+
   constructor(
     axis: Axis,
     direction: Direction,
@@ -392,6 +411,8 @@ export class LightningMove extends LegalMove {
 }
 
 export class MirrorMove extends LegalMove {
+  readonly soundType = 'mirror' as const;
+
   constructor(
     axis: Axis,
     direction: Direction,

@@ -3,8 +3,11 @@ import { GameBoard } from './board';
 import { MoveFactory } from './moveFactory';
 import { MoveQueue } from './moveQueue';
 import {
+  BlockReason,
   LegalMove,
   Move,
+  MoveSoundType,
+  WideMove,
   isIllegalMove,
   isLegalMove,
   stringToMove,
@@ -55,9 +58,15 @@ function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
   return true;
 }
 
+type MoveEvent =
+  | { kind: 'move'; moveType: MoveSoundType; depth: number; moveIndex: number }
+  | { kind: 'undo' | 'redo'; moveIndex: number }
+  | { kind: 'blocked'; reason: BlockReason }
+  | { kind: 'reset' };
+
 interface SessionCallbacks {
   onStateChange?: () => void;
-  onMove?: (kind: 'move' | 'undo' | 'redo' | 'blocked') => void;
+  onMove?: (event: MoveEvent) => void;
   onWin?: (numMoves: number) => void;
 }
 
@@ -155,7 +164,8 @@ export class GameSession {
   }
 
   reset(): void {
-    if (this.canReset()) {
+    const hadProgress = this.canReset();
+    if (hadProgress) {
       this.resetSnapshot = {
         board: this.future.copy(),
         undoStack: [...this.undoStack],
@@ -176,6 +186,9 @@ export class GameSession {
     );
     this.future = this.board.copy();
     this.numMoves = 0;
+    if (hadProgress) {
+      this.callbacks.onMove?.({ kind: 'reset' });
+    }
     this.callbacks.onStateChange?.();
   }
 
@@ -230,10 +243,15 @@ export class GameSession {
       if (!this.isSolved()) {
         this.complete = false;
       }
-      this.callbacks.onMove?.('move');
+      this.callbacks.onMove?.({
+        kind: 'move',
+        moveType: move.soundType,
+        depth: move instanceof WideMove ? move.depth : 1,
+        moveIndex: this.numMoves - 1,
+      });
       this.callbacks.onStateChange?.();
-    } else {
-      this.callbacks.onMove?.('blocked');
+    } else if (isIllegalMove(move)) {
+      this.callbacks.onMove?.({ kind: 'blocked', reason: move.reason });
     }
   }
 
@@ -249,7 +267,7 @@ export class GameSession {
       this.redoStack = [...snap.redoStack];
       this.numMoves = snap.numMoves;
       this.complete = snap.complete;
-      this.callbacks.onMove?.('undo');
+      this.callbacks.onMove?.({ kind: 'undo', moveIndex: this.numMoves });
       this.callbacks.onStateChange?.();
       return;
     }
@@ -268,7 +286,7 @@ export class GameSession {
     if (!this.isSolved()) {
       this.complete = false;
     }
-    this.callbacks.onMove?.('undo');
+    this.callbacks.onMove?.({ kind: 'undo', moveIndex: this.numMoves });
     this.callbacks.onStateChange?.();
   }
 
@@ -286,7 +304,7 @@ export class GameSession {
     if (!this.isSolved()) {
       this.complete = false;
     }
-    this.callbacks.onMove?.('redo');
+    this.callbacks.onMove?.({ kind: 'redo', moveIndex: this.numMoves - 1 });
     this.callbacks.onStateChange?.();
   }
 

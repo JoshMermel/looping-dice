@@ -12,6 +12,7 @@ import { generateSeed } from './engine/infinity/prng';
 import { makeMoveFactory } from './engine/moveFactory';
 import { sameElements } from './engine/types';
 import { goBack, navigate, parseHash, routeToHash } from './router';
+import { unlockAudio } from './sound';
 import {
   loadSavedLevel,
   pushRecentInfinityEntry,
@@ -172,6 +173,8 @@ function renderRoute(): void {
 }
 
 initTheme();
+window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+window.addEventListener('keydown', unlockAudio, { once: true });
 // Views are rebuilt on every route change, so the browser's own scroll restoration can't work.
 window.history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', renderRoute);
