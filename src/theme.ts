@@ -17,9 +17,10 @@ export function getResolvedTheme(): ThemeMode {
 function applyTheme(): void {
   const resolved = getResolvedTheme();
   document.documentElement.dataset.theme = resolved;
+  document.documentElement.style.backgroundColor = '';
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta) {
-    meta.content = resolved === 'dark' ? '#242424' : '#DBDBDB';
+    meta.content = resolved === 'dark' ? '#1a1916' : '#eceae7';
   }
   for (const listener of listeners) {
     listener(resolved, currentPref);

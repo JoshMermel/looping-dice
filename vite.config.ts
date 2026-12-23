@@ -5,10 +5,21 @@ const base = process.env.BASE_PATH || './';
 
 export default defineConfig({
   base,
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.replace(/\\/g, '/').endsWith('/src/data/campaign.json')) {
+            return 'campaign-data';
+          }
+        },
+      },
+    },
+  },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png'],
+      includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Looping Dice',
         short_name: 'Looping Dice',
@@ -39,7 +50,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
-        globIgnores: ['images/**'],
+        globIgnores: ['images/**', 'og-image.png'],
         runtimeCaching: [
           {
             urlPattern: /\/images\/.+\.(?:png|webp|jpg|jpeg|svg)$/,
