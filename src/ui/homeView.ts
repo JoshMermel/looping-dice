@@ -2,9 +2,12 @@ import { campaign } from '../data/campaign';
 import { computeStars, starString } from '../data/strings';
 import { navigate } from '../router';
 import {
+  exportProgressCode,
   getAllHighscores,
   getExpandedPacks,
   getHomeScroll,
+  importProgressBackup,
+  parseProgressCode,
   resetAllProgress,
   saveExpandedPacks,
   saveHomeScroll,
@@ -46,6 +49,111 @@ export function mountHomeView(root: HTMLElement): () => void {
       ? `${totalCompleted} / ${totalLevels} · ${totalPerfect} 🏆`
       : `${totalCompleted} / ${totalLevels}`;
 
+  const openBackupModal = () => {
+    const code = exportProgressCode();
+    const exportBox = el('textarea', {
+      className: 'backup-code',
+      readOnly: true,
+      rows: '3',
+      'aria-label': 'Exported backup code',
+      onClick: () => exportBox.select(),
+    });
+    exportBox.value = code;
+
+    const importBox = el('textarea', {
+      className: 'backup-code',
+      rows: '3',
+      placeholder: 'Paste LD1:... backup code here',
+      'aria-label': 'Backup code to import',
+    });
+    const errorEl = el('p', { className: 'backup-error' });
+    errorEl.hidden = true;
+
+    const handleImport = (mode: 'merge' | 'replace') => {
+      const parsed = parseProgressCode(importBox.value);
+      if (!parsed) {
+        errorEl.textContent = 'Invalid backup code. Make sure you copied the full LD1:... string.';
+        errorEl.hidden = false;
+        return;
+      }
+      const { totalLevels, updatedCount } = importProgressBackup(parsed, mode);
+      close();
+      showToast(
+        mode === 'merge'
+          ? `Merged progress (${updatedCount} updated, ${totalLevels} solved)`
+          : `Restored backup (${totalLevels} solved)`,
+      );
+      navigate({ view: 'home' }, true);
+    };
+
+    const close = showModal({
+      title: 'Backup & Restore Progress',
+      body: [
+        el(
+          'div',
+          { className: 'backup-section' },
+          el(
+            'div',
+            { className: 'backup-row' },
+            el('strong', null, 'Export current progress'),
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-secondary btn-compact',
+                onClick: () => {
+                  exportBox.select();
+                  navigator.clipboard?.writeText(code).then(
+                    () => showToast('Backup code copied'),
+                    () => showToast('Select & copy the code above'),
+                  );
+                },
+              },
+              'Copy Code',
+            ),
+          ),
+          exportBox,
+        ),
+        el(
+          'div',
+          { className: 'backup-section' },
+          el('strong', null, 'Restore from backup code'),
+          importBox,
+          errorEl,
+          el(
+            'div',
+            { className: 'backup-actions' },
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-primary btn-compact',
+                onClick: () => handleImport('merge'),
+              },
+              'Merge (Keep Best)',
+            ),
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-danger btn-compact',
+                onClick: () => handleImport('replace'),
+              },
+              'Replace All',
+            ),
+          ),
+        ),
+      ],
+      actions: [
+        {
+          label: 'Close',
+          variant: 'secondary',
+          onClick: () => close(),
+        },
+      ],
+    });
+  };
+
   const toolbar = el(
     'header',
     { className: 'topbar' },
@@ -68,6 +176,17 @@ export function mountHomeView(root: HTMLElement): () => void {
         { className: 'topbar-actions' },
         soundBtn,
         themeBtn,
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'icon-btn',
+            title: 'Backup & Restore Progress',
+            'aria-label': 'Backup & Restore Progress',
+            onClick: openBackupModal,
+          },
+          svgIcon(UI_ICONS.backup),
+        ),
         el(
           'button',
           {
@@ -131,7 +250,7 @@ export function mountHomeView(root: HTMLElement): () => void {
       el(
         'p',
         { className: 'infinity-banner-sub' },
-        'Generate shareable seeded puzzles across 9 classic Infinity mechanics.',
+        'Generate shareable seeded puzzles across all 11 mechanics.',
       ),
     ),
     el(

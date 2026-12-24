@@ -286,6 +286,123 @@ export function saveHomeScroll(y: number): void {
   }
 }
 
+export interface ProgressBackup {
+  v: 1;
+  highscores: Record<string, number>;
+  fingerprints?: Record<string, string>;
+}
+
+const BACKUP_PREFIX = 'LD1:';
+
+function encodeUtf8Base64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function decodeUtf8Base64(b64: string): string {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export function exportProgressCode(): string {
+  const payload: ProgressBackup = {
+    v: 1,
+    highscores: getAllHighscores(),
+  };
+  const fingerprints = getLevelFingerprints();
+  if (Object.keys(fingerprints).length > 0) {
+    payload.fingerprints = fingerprints;
+  }
+  return `${BACKUP_PREFIX}${encodeUtf8Base64(JSON.stringify(payload))}`;
+}
+
+export function parseProgressCode(rawCode: string): ProgressBackup | null {
+  const compact = rawCode.trim().replace(/\s+/g, '');
+  if (!compact.startsWith(BACKUP_PREFIX)) return null;
+  const encoded = compact.slice(BACKUP_PREFIX.length);
+  if (!encoded) return null;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(decodeUtf8Base64(encoded));
+  } catch {
+    return null;
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  const obj = parsed as Record<string, unknown>;
+  if (obj.v !== 1) return null;
+  if (!obj.highscores || typeof obj.highscores !== 'object' || Array.isArray(obj.highscores)) {
+    return null;
+  }
+
+  const highscores: Record<string, number> = {};
+  for (const [k, v] of Object.entries(obj.highscores as Record<string, unknown>)) {
+    if (!k || k.length > 128) return null;
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 1_000_000) {
+      return null;
+    }
+    highscores[k] = v;
+  }
+
+  let fingerprints: Record<string, string> | undefined;
+  if (obj.fingerprints !== undefined) {
+    if (
+      !obj.fingerprints ||
+      typeof obj.fingerprints !== 'object' ||
+      Array.isArray(obj.fingerprints)
+    ) {
+      return null;
+    }
+    fingerprints = {};
+    for (const [k, v] of Object.entries(obj.fingerprints as Record<string, unknown>)) {
+      if (!k || k.length > 128 || typeof v !== 'string') return null;
+      fingerprints[k] = v;
+    }
+  }
+
+  return fingerprints ? { v: 1, highscores, fingerprints } : { v: 1, highscores };
+}
+
+export function importProgressBackup(
+  backup: ProgressBackup,
+  mode: 'merge' | 'replace',
+): { totalLevels: number; updatedCount: number } {
+  const nextScores: Record<string, number> = mode === 'merge' ? getAllHighscores() : {};
+  let updatedCount = 0;
+
+  for (const [id, moves] of Object.entries(backup.highscores)) {
+    const existing = nextScores[id];
+    if (existing === undefined || moves < existing) {
+      nextScores[id] = moves;
+      updatedCount += 1;
+    }
+  }
+
+  const serialized = JSON.stringify(nextScores);
+  safeSetItem(HIGHSCORES_KEY, serialized);
+  cachedHighscoresRaw = serialized;
+  cachedHighscores = nextScores;
+
+  if (backup.fingerprints) {
+    const nextFingerprints =
+      mode === 'merge' ? { ...getLevelFingerprints(), ...backup.fingerprints } : { ...backup.fingerprints };
+    safeSetItem(LEVEL_FINGERPRINTS_KEY, JSON.stringify(nextFingerprints));
+  } else if (mode === 'replace') {
+    safeRemoveItem(LEVEL_FINGERPRINTS_KEY);
+  }
+
+  return { totalLevels: Object.keys(nextScores).length, updatedCount };
+}
+
 export function resetAllProgress(): void {
   safeRemoveItem(HIGHSCORES_KEY);
   cachedHighscoresRaw = null;

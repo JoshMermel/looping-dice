@@ -49,6 +49,7 @@ function fromRandomMoveEffect(
     case Mode.CAROUSEL:
     case Mode.LIGHTNING:
     case Mode.BANDAGED:
+    case Mode.MIRROR:
       return makeMoveEffect(mode, axis);
     case Mode.STATIC:
     case Mode.WIDE:
@@ -64,6 +65,7 @@ function fromRandomValidator(mode: Mode): MoveValidator {
     case Mode.DYNAMIC:
     case Mode.ENABLER:
     case Mode.STATIC:
+    case Mode.HEAVY:
       return makeMoveValidator(mode);
     default:
       return makeMoveValidator('NONE');
@@ -261,6 +263,54 @@ function generateLightningGoal(
   const indices = new Set(shuffled(range(1, total), rng).slice(0, count));
   return generateBasicGoal(numRows, numCols, scheme, rng).map((val, idx) =>
     indices.has(idx) ? `B ${val % 6}` : String(val),
+  );
+}
+
+function generateHeavyGoal(
+  numRows: number,
+  numCols: number,
+  scheme: ColorScheme,
+  density: Density,
+  rng: Rng,
+): string[] {
+  const total = numRows * numCols;
+  const minDim = Math.min(numRows, numCols);
+  const maxDim = Math.max(numRows, numCols);
+  // Keep >= 2 weights so Heavy always constrains moves, while staying below deadlock thresholds.
+  const rawCount =
+    density === Density.RARE
+      ? Math.floor(minDim * 0.75)
+      : density === Density.COMMON
+        ? minDim
+        : Math.ceil((minDim + maxDim) * 0.7);
+  const maxSafe = Math.max(2, Math.min(total - 2, numRows + numCols - 2));
+  const count = Math.max(2, Math.min(maxSafe, rawCount));
+
+  const indices = new Set(shuffled(range(0, total), rng).slice(0, count));
+  return generateBasicGoal(numRows, numCols, scheme, rng).map((val, idx) =>
+    indices.has(idx) ? `W ${val % 6}` : String(val),
+  );
+}
+
+function generateMirrorGoal(
+  numRows: number,
+  numCols: number,
+  scheme: ColorScheme,
+  density: Density,
+  rng: Rng,
+): string[] {
+  const total = numRows * numCols;
+  const rawCount =
+    density === Density.RARE
+      ? Math.max(1, Math.floor(total / 10))
+      : density === Density.COMMON
+        ? Math.max(2, Math.floor(total / 5))
+        : Math.max(2, Math.floor(total / 3));
+  const count = Math.min(total - 1, rawCount);
+
+  const indices = new Set(shuffled(range(0, total), rng).slice(0, count));
+  return generateBasicGoal(numRows, numCols, scheme, rng).map((val, idx) =>
+    indices.has(idx) ? `M ${val % 6}` : String(val),
   );
 }
 
@@ -505,6 +555,22 @@ function generateGoalForOptions(options: RandomLevelParams, rng: Rng): string[] 
       );
     case Mode.BANDAGED:
       return generateBandagedGoal(
+        options.numRows,
+        options.numCols,
+        options.colorScheme,
+        density,
+        rng,
+      );
+    case Mode.HEAVY:
+      return generateHeavyGoal(
+        options.numRows,
+        options.numCols,
+        options.colorScheme,
+        density,
+        rng,
+      );
+    case Mode.MIRROR:
+      return generateMirrorGoal(
         options.numRows,
         options.numCols,
         options.colorScheme,

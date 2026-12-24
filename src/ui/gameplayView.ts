@@ -275,6 +275,16 @@ export function mountGameplayView(
       persist();
       const isPerfect = !isInfinity && moves <= (params.fourStar ?? UNLIMITED_MOVES);
       playWinSound(isPerfect);
+      if (isPerfect) {
+        boardContainer.classList.remove('is-perfect-burst');
+        void boardContainer.offsetWidth;
+        boardContainer.classList.add('is-perfect-burst');
+        boardContainer.addEventListener(
+          'animationend',
+          () => boardContainer.classList.remove('is-perfect-burst'),
+          { once: true },
+        );
+      }
       dialogs.recordAndOpenWin(moves);
       syncControls();
     },

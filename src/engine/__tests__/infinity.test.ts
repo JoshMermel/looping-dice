@@ -212,4 +212,54 @@ describe('Infinity mode generator', () => {
     expect(rejected.initial).toEqual(base.initial);
     expect(rejected.goal).toEqual(base.goal);
   });
+
+  it('generates valid, movable Heavy and Mirror Infinity levels across sizes, schemes, and densities', () => {
+    for (const mode of [Mode.HEAVY, Mode.MIRROR]) {
+      for (const [numRows, numCols] of [
+        [2, 2],
+        [3, 3],
+        [4, 4],
+      ]) {
+        for (const scheme of ALL_COLOR_SCHEMES) {
+          for (const density of ALL_DENSITIES) {
+            const params: RandomLevelParams = {
+              numRows,
+              numCols,
+              colorScheme: scheme,
+              rowMode: mode,
+              colMode: null,
+              rowDepth: null,
+              colDepth: null,
+              density,
+              blockedRows: null,
+              blockedCols: null,
+            };
+            const serialized = serializeRandomLevelParams(params);
+            expect(parseRandomLevelParams(serialized)).toEqual(params);
+            expect(formatRandomLevelParams(params)).toContain(
+              mode === Mode.HEAVY ? 'Heavy' : 'Mirror',
+            );
+
+            const level = generateRandomLevel(
+              params,
+              `hm_${mode}_${numRows}x${numCols}_${scheme}_${density}`,
+            );
+            expect(sameElements(level.initial, level.goal)).toBe(true);
+            const initBoard = GameBoard.fromStrings(numRows, numCols, level.initial);
+            const goalBoard = GameBoard.fromStrings(numRows, numCols, level.goal);
+            expect(initBoard.equals(goalBoard)).toBe(false);
+            expect(effectiveLegalMoves(initBoard, level.moveFactory).length).toBeGreaterThan(0);
+
+            if (mode === Mode.HEAVY) {
+              const weights = level.goal.filter((c) => c.startsWith('W ')).length;
+              expect(weights).toBeGreaterThanOrEqual(2);
+            } else {
+              const mirrors = level.goal.filter((c) => c.startsWith('M ')).length;
+              expect(mirrors).toBeGreaterThanOrEqual(1);
+            }
+          }
+        }
+      }
+    }
+  });
 });

@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  exportProgressCode,
   getAllHighscores,
   getHighscore,
+  importProgressBackup,
   loadSavedLevel,
+  parseProgressCode,
   saveLevel,
   setHighscore,
 } from './storage';
@@ -86,5 +89,41 @@ describe('storage highscore cache & saved states', () => {
 
     storage.setItem('loopingDice:save:lv_corrupt', '{not json');
     expect(loadSavedLevel('lv_corrupt')).toBeNull();
+  });
+
+  it('exports, validates, merges, and replaces progress backups cleanly', () => {
+    setHighscore('lv_1', 6);
+    setHighscore('lv_2', 10);
+
+    const code = exportProgressCode();
+    expect(code.startsWith('LD1:')).toBe(true);
+
+    // Whitespace-tolerant parse
+    const parsed = parseProgressCode(`  ${code.slice(0, 10)}\n${code.slice(10)}  `);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.highscores).toEqual({ lv_1: 6, lv_2: 10 });
+
+    // Reject malformed payloads
+    expect(parseProgressCode('not-a-code')).toBeNull();
+    expect(parseProgressCode('LD1:!!!invalid!!!')).toBeNull();
+    expect(parseProgressCode(`LD1:${btoa(JSON.stringify({ v: 2, highscores: {} }))}`)).toBeNull();
+    expect(
+      parseProgressCode(`LD1:${btoa(JSON.stringify({ v: 1, highscores: { lv_1: -3 } }))}`),
+    ).toBeNull();
+
+    // Merge keeps the better (lower) move count for each level
+    storage.clear();
+    setHighscore('lv_1', 4); // local is better than backup's 6
+    setHighscore('lv_2', 15); // backup's 10 is better than local's 15
+    setHighscore('lv_local_only', 8);
+
+    const merged = importProgressBackup(parsed!, 'merge');
+    expect(merged).toEqual({ totalLevels: 3, updatedCount: 1 });
+    expect(getAllHighscores()).toEqual({ lv_1: 4, lv_2: 10, lv_local_only: 8 });
+
+    // Replace overwrites local scores cleanly
+    const replaced = importProgressBackup(parsed!, 'replace');
+    expect(replaced).toEqual({ totalLevels: 2, updatedCount: 2 });
+    expect(getAllHighscores()).toEqual({ lv_1: 6, lv_2: 10 });
   });
 });

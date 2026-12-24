@@ -34,6 +34,8 @@ export enum Mode {
   ARROWS = 'ARROWS',
   ENABLER = 'ENABLER',
   STATIC = 'STATIC',
+  HEAVY = 'HEAVY',
+  MIRROR = 'MIRROR',
 }
 
 export const MODE_LABELS: Record<Mode, string> = {
@@ -46,6 +48,8 @@ export const MODE_LABELS: Record<Mode, string> = {
   [Mode.ARROWS]: 'Arrows',
   [Mode.ENABLER]: 'Enabler',
   [Mode.STATIC]: 'Static Cells',
+  [Mode.HEAVY]: 'Heavy',
+  [Mode.MIRROR]: 'Mirror',
 };
 
 export const COL_MODES: readonly Mode[] = [Mode.WIDE, Mode.CAROUSEL, Mode.GEAR];
@@ -68,7 +72,9 @@ export function modeHasDensity(m: Mode): boolean {
     m === Mode.BANDAGED ||
     m === Mode.LIGHTNING ||
     m === Mode.ARROWS ||
-    m === Mode.ENABLER
+    m === Mode.ENABLER ||
+    m === Mode.HEAVY ||
+    m === Mode.MIRROR
   );
 }
 
@@ -84,6 +90,10 @@ export function densityLabelForMode(m: Mode): string {
       return '# Bandaged';
     case Mode.LIGHTNING:
       return '# Bolts';
+    case Mode.HEAVY:
+      return '# Weights';
+    case Mode.MIRROR:
+      return '# Mirrors';
     default:
       return 'Density';
   }
@@ -246,6 +256,10 @@ export function formatRandomLevelParams(p: RandomLevelParams): string {
         return 'Carousel';
       case Mode.STATIC:
         return 'Static';
+      case Mode.HEAVY:
+        return `Heavy (${densityLower})`;
+      case Mode.MIRROR:
+        return `Mirror (${densityLower})`;
     }
   };
 

@@ -117,13 +117,32 @@ export function createGameplayDialogs(
       });
     }
 
+    const isPerfect = !isInfinity && state.earnedStars === 4;
+    const starGlyphs = [...starString(state.earnedStars)].map((glyph) =>
+      el('span', { className: 'win-star' }, glyph),
+    );
+
+    const bodyNodes: HTMLElement[] = [
+      el(
+        'div',
+        {
+          className: `win-stars${isPerfect ? ' is-perfect' : ''}`,
+          'aria-label': `${state.earnedStars} out of 4 stars`,
+        },
+        ...starGlyphs,
+      ),
+    ];
+    if (isPerfect) {
+      bodyNodes.push(el('div', { className: 'win-perfect-badge' }, 'Perfect Score!'));
+    }
+    bodyNodes.push(
+      el('p', { className: 'win-summary' }, state.scoreSummary),
+      el('p', { className: 'win-next-target' }, state.nextTargetText),
+    );
+
     const close = showModal({
       title: isInfinity ? 'Solved!' : `Level #${params.displayId} Complete!`,
-      body: [
-        el('div', { className: 'win-stars' }, starString(state.earnedStars)),
-        el('p', { className: 'win-summary' }, state.scoreSummary),
-        el('p', { className: 'win-next-target' }, state.nextTargetText),
-      ],
+      body: bodyNodes,
       actions,
     });
   };
