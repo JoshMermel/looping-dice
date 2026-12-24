@@ -12,6 +12,7 @@ export interface GameCellConfiguration {
   isEnabler: boolean;
   isHeavy: boolean;
   isMirror: boolean;
+  isPillar: boolean;
   color: number;
   numPips: number;
 }
@@ -42,6 +43,7 @@ function computeCellConfig(id: string): GameCellConfiguration {
       isEnabler: false,
       isHeavy: false,
       isMirror: false,
+      isPillar: false,
       color: num % 6,
       numPips: Math.trunc(num / 6) + 1,
     };
@@ -58,6 +60,7 @@ function computeCellConfig(id: string): GameCellConfiguration {
   const isEnabler = id.includes('E');
   const isHeavy = id.includes('W');
   const isMirror = id.includes('M');
+  const isPillar = id.includes('P');
 
   const parts = id.split(' ');
   const lastPart = parts[parts.length - 1];
@@ -66,14 +69,14 @@ function computeCellConfig(id: string): GameCellConfiguration {
   let numPips: number;
   if (isFixed) {
     numPips = parsedNumber;
-  } else if (isEnabler) {
+  } else if (isEnabler || isPillar) {
     numPips = 1;
   } else {
     numPips = Math.trunc(parsedNumber / 6) + 1;
   }
 
   let color: number;
-  if (isFixed) {
+  if (isFixed || isPillar) {
     color = 4;
   } else if (isEnabler) {
     color = 5;
@@ -93,6 +96,7 @@ function computeCellConfig(id: string): GameCellConfiguration {
     isEnabler,
     isHeavy,
     isMirror,
+    isPillar,
     color,
     numPips,
   };

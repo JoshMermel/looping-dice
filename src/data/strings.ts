@@ -77,6 +77,11 @@ export const MOVE_EFFECT_HELP: Record<
     col: 'Vertical moves which include a mirror die reverse the column',
     both: 'Moves containing a mirror die reverse the order of that row or column',
   },
+  PILLAR: {
+    row: 'Horizontal moves tunnel straight through pillar tiles',
+    col: 'Vertical moves tunnel straight through pillar tiles',
+    both: 'Pillar tiles stay in place while other dice tunnel straight through them',
+  },
 };
 
 export function wideMoveEffectHelp(depth: number): {
@@ -191,6 +196,8 @@ export function getTutorialText(
       'In "Mirror" mode, swiping a row or column containing a mirror die reverses its order',
     mirror_reposition_helptext:
       'Use normal rows and columns to move the mirror die into the lane you want to flip',
+    pillar_overview_helptext:
+      'In "Pillar" mode, pillar arches never move — sliding a row or column sends the other dice tunneling right through them',
   };
   return map[id] ?? id;
 }

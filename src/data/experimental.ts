@@ -1,5 +1,6 @@
 import { LevelData, PackData } from './campaign';
 import { HYBRID_EXPERIMENTAL_SPECS } from './experimentalHybrids';
+import { PILLAR_EXPERIMENTAL_SPECS } from './experimentalPrototypes';
 import { EXPERIMENTAL_SOLUTIONS } from './experimentalSolutions';
 import { getTutorialText } from './strings';
 
@@ -1573,12 +1574,24 @@ export function getExperimentalContent(): {
     'HX',
     HYBRID_EXPERIMENTAL_SPECS,
   );
+  const pillarPrototypes = buildExperimentalPack(
+    'exp_pillar',
+    'Pillar (Experimental)',
+    'PX',
+    PILLAR_EXPERIMENTAL_SPECS,
+  );
   return {
-    packs: [heavyReserve.pack, mirrorReserve.pack, hybridPrototypes.pack],
+    packs: [
+      heavyReserve.pack,
+      mirrorReserve.pack,
+      hybridPrototypes.pack,
+      pillarPrototypes.pack,
+    ],
     levels: {
       ...heavyReserve.levels,
       ...mirrorReserve.levels,
       ...hybridPrototypes.levels,
+      ...pillarPrototypes.levels,
     },
   };
 }

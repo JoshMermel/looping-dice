@@ -7,6 +7,7 @@ import {
   LegalMove,
   LightningMove,
   MirrorMove,
+  PillarMove,
   WideMove,
 } from './moves';
 import { Axis, Direction, mod } from './types';
@@ -111,6 +112,35 @@ export class MirrorMoveEffect extends MoveEffect {
   }
 }
 
+export class PillarMoveEffect extends MoveEffect {
+  readonly effectKey = 'PILLAR';
+
+  makeMove(direction: Direction, offset: number, board: GameBoard): LegalMove {
+    const laneLen = this.axis === Axis.HORIZONTAL ? board.numCols : board.numRows;
+    const freeIndices: number[] = [];
+    for (let i = 0; i < laneLen; i++) {
+      const cell =
+        this.axis === Axis.HORIZONTAL
+          ? board.getCell(offset, i)
+          : board.getCell(i, offset);
+      if (!cell.isPillar()) {
+        freeIndices.push(i);
+      }
+    }
+    if (freeIndices.length === laneLen) {
+      return new BasicMove(this.axis, direction, offset, board.numRows, board.numCols);
+    }
+    return new PillarMove(
+      this.axis,
+      direction,
+      offset,
+      board.numRows,
+      board.numCols,
+      freeIndices,
+    );
+  }
+}
+
 export class BandagedMoveEffect extends MoveEffect {
   readonly effectKey = 'BANDAGED';
 
@@ -192,6 +222,8 @@ export function makeMoveEffect(id: string, axis: Axis): MoveEffect {
       return new LightningMoveEffect(axis, metadata);
     case 'MIRROR':
       return new MirrorMoveEffect(axis, metadata);
+    case 'PILLAR':
+      return new PillarMoveEffect(axis, metadata);
     default:
       return new BasicMoveEffect(axis, metadata);
   }

@@ -9,6 +9,7 @@ const BLOCK_REASON_PRIORITY: readonly BlockReason[] = [
   'dynamic',
   'arrows',
   'enabler',
+  'pillar',
   'unknown',
 ];
 

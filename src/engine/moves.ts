@@ -68,8 +68,22 @@ export abstract class BaseMove implements Move {
   abstract toString(): string;
 }
 
-export type BlockReason = 'heavy' | 'static' | 'dynamic' | 'arrows' | 'enabler' | 'unknown';
-export type MoveSoundType = 'basic' | 'wide' | 'gear' | 'carousel' | 'lightning' | 'mirror';
+export type BlockReason =
+  | 'heavy'
+  | 'static'
+  | 'dynamic'
+  | 'arrows'
+  | 'enabler'
+  | 'pillar'
+  | 'unknown';
+export type MoveSoundType =
+  | 'basic'
+  | 'wide'
+  | 'gear'
+  | 'carousel'
+  | 'lightning'
+  | 'mirror'
+  | 'pillar';
 
 export class IllegalMove extends BaseMove {
   readonly kind = 'illegal' as const;
@@ -462,6 +476,59 @@ export class MirrorMove extends LegalMove {
   }
 }
 
+export class PillarMove extends LegalMove {
+  readonly soundType = 'pillar' as const;
+  readonly freeIndices: readonly number[];
+
+  constructor(
+    axis: Axis,
+    direction: Direction,
+    offset: number,
+    numRows: number,
+    numCols: number,
+    freeIndices: readonly number[],
+  ) {
+    super(axis, direction, offset, numRows, numCols);
+    this.freeIndices = [...freeIndices];
+    const k = freeIndices.length;
+    if (k <= 1) return;
+
+    const laneLen = axis === Axis.HORIZONTAL ? numCols : numRows;
+    const forward = direction === Direction.FORWARD;
+
+    for (let i = 0; i < k; i++) {
+      const src = freeIndices[i];
+      const nextIdx = forward ? (i + 1) % k : (i - 1 + k) % k;
+      let dst = freeIndices[nextIdx];
+      if (forward && i === k - 1) {
+        dst += laneLen;
+      } else if (!forward && i === 0) {
+        dst -= laneLen;
+      }
+      if (axis === Axis.HORIZONTAL) {
+        this.transitions.push({ x0: src, y0: offset, x1: dst, y1: offset });
+      } else {
+        this.transitions.push({ x0: offset, y0: src, x1: offset, y1: dst });
+      }
+    }
+  }
+
+  inverse(): LegalMove {
+    return new PillarMove(
+      this.axis,
+      opposite(this.direction),
+      this.offset,
+      this.numRows,
+      this.numCols,
+      this.freeIndices,
+    );
+  }
+
+  toString(): string {
+    return `PILLAR ${this.axis} ${this.direction} ${this.offset} ${this.freeIndices.join('.')}`;
+  }
+}
+
 export function isLegalMove(move: Move): move is LegalMove {
   return move.kind === 'legal';
 }
@@ -506,6 +573,22 @@ export function stringToMove(
       return new LightningMove(axis, direction, offset, numRows, numCols);
     case 'MIRROR':
       return new MirrorMove(axis, direction, offset, numRows, numCols);
+    case 'PILLAR': {
+      if (splits.length >= 5) {
+        const parts = splits[4].split('.').filter(Boolean);
+        if (parts.length > 0 && parts.every(isNumeric)) {
+          return new PillarMove(
+            axis,
+            direction,
+            offset,
+            numRows,
+            numCols,
+            parts.map((p) => Number.parseInt(p, 10)),
+          );
+        }
+      }
+      return null;
+    }
     default:
       return null;
   }

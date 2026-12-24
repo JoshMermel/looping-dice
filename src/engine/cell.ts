@@ -75,6 +75,10 @@ export class GameCell {
     return this.config.isMirror;
   }
 
+  isPillar(): boolean {
+    return this.config.isPillar;
+  }
+
   copy(): GameCell {
     const cloned = new GameCell(
       this.x,

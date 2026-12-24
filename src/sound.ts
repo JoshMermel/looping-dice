@@ -258,6 +258,19 @@ export function playMoveSound(
         playMarimbaNote(ctx, dest, hz, 0.032, 0.19, 0.08, 2, 0.018);
         break;
       }
+      case 'pillar': {
+        // Hollow tunnel whoosh: warm fundamental + gentle fifth echo as dice leap past an arch.
+        playMarimbaNote(ctx, dest, hz, 0, 0.16, 0.078, 2, 0.016);
+        playTone(ctx, dest, {
+          type: 'sine',
+          startFreq: hz * 1.5,
+          peakGain: 0.03,
+          startOffset: 0.024,
+          attack: 0.008,
+          decay: 0.125,
+        });
+        break;
+      }
       case 'basic':
       default: {
         playMarimbaNote(ctx, dest, hz, 0, 0.17, 0.085, 2, 0.022);
@@ -395,6 +408,19 @@ export function playBlockedSound(reason: BlockReason = 'unknown'): void {
           startOffset: 0.056,
           attack: 0.008,
           decay: 0.1,
+        });
+        break;
+      }
+      case 'pillar': {
+        // Solid stone tap on an immovable all-pillar lane.
+        playTone(ctx, dest, {
+          type: 'triangle',
+          startFreq: 160,
+          endFreq: 95,
+          freqDuration: 0.045,
+          peakGain: 0.075,
+          attack: 0.004,
+          decay: 0.06,
         });
         break;
       }

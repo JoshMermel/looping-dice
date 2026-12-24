@@ -10,6 +10,9 @@ interface Palette {
   bondColor: string;
   backgroundColor: string;
   legendBackground: string;
+  pillarBg: string;
+  pillarStroke: string;
+  pillarIcon: string;
 }
 
 const LIGHT_PALETTE: Palette = {
@@ -18,6 +21,9 @@ const LIGHT_PALETTE: Palette = {
   bondColor: '#000000',
   backgroundColor: '#FFFFFF',
   legendBackground: '#F5F0F0',
+  pillarBg: '#57534E',
+  pillarStroke: '#292524',
+  pillarIcon: '#F5F5F4',
 };
 
 const DARK_PALETTE: Palette = {
@@ -26,6 +32,9 @@ const DARK_PALETTE: Palette = {
   bondColor: '#FFFFFF',
   backgroundColor: '#2E2C27',
   legendBackground: '#0E1717',
+  pillarBg: '#46433D',
+  pillarStroke: '#78716C',
+  pillarIcon: '#E7E5E4',
 };
 
 function getPalette(theme: ThemeMode): Palette {
@@ -41,6 +50,7 @@ const ICON_PATH_DATA = {
   lightning: 'M7,2v11h3v9l7,-12h-4l4,-8z',
   weight: 'M12 3a3.5 3.5 0 0 0-3.5 3.5c0 .93.36 1.77.96 2.4L6.8 10.5A2 2 0 0 0 5.5 12.1L4.2 19a2 2 0 0 0 1.97 2.35h11.66A2 2 0 0 0 19.8 19l-1.3-6.9a2 2 0 0 0-1.3-1.6l-2.66-1.6a3.48 3.48 0 0 0 .96-2.4A3.5 3.5 0 0 0 12 3zm0 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z',
   mirror: 'M15 21h2v-2h-2v2zm4-12h2V7h-2v2zM3 5v14c0 1.1.9 2 2 2h4v-2H5V5h4V3H5c-1.1 0-2 .9-2 2zm16-2v2h2c0-1.1-.9-2-2-2zm-8 20h2V1h-2v22zm8-6h2v-2h-2v2zM15 5h2V3h-2v2zm4 8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2z',
+  pillar: 'M3 19h18v2H3v-2zm2-2h3.5v-5.5C8.5 9.57 10.07 8 12 8s3.5 1.57 3.5 3.5V17H19V9.5C19 5.91 15.87 3 12 3S5 5.91 5 9.5V17z',
 } as const;
 
 type IconName = keyof typeof ICON_PATH_DATA;
@@ -57,6 +67,7 @@ function getIconPath(name: IconName): Path2D {
       lightning: new Path2D(ICON_PATH_DATA.lightning),
       weight: new Path2D(ICON_PATH_DATA.weight),
       mirror: new Path2D(ICON_PATH_DATA.mirror),
+      pillar: new Path2D(ICON_PATH_DATA.pillar),
     };
   }
   return cachedPaths[name];
@@ -228,22 +239,35 @@ function drawCellInstance(
   }
 
   const { config } = cell;
-  const isSquare = config.isEnabler || config.isFixed || config.isHeavy;
+  const isSquare = config.isEnabler || config.isFixed || config.isHeavy || config.isPillar;
 
   // Draw cell background (outer board clip in renderBoard handles seam slicing;
   // all pips and icons sit comfortably inside the cell boundary without per-cell clipping).
-  ctx.fillStyle = palette.cellColors[config.color] ?? palette.cellColors[0];
-  if (isSquare) {
-    ctx.fillRect(left, top, fullW, fullH);
-  } else {
-    buildRoundedRectPath(ctx, left, top, fullW, fullH, fullH / 4);
+  if (config.isPillar) {
+    buildRoundedRectPath(ctx, left, top, fullW, fullH, fullH / 8);
+    ctx.fillStyle = palette.pillarBg;
     ctx.fill();
+    ctx.strokeStyle = palette.pillarStroke;
+    ctx.lineWidth = Math.max(1.5, fullW * 0.045);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = palette.cellColors[config.color] ?? palette.cellColors[0];
+    if (isSquare) {
+      ctx.fillRect(left, top, fullW, fullH);
+    } else {
+      buildRoundedRectPath(ctx, left, top, fullW, fullH, fullH / 4);
+      ctx.fill();
+    }
   }
 
   if (cell.shouldDrawKey) {
     drawIcon(ctx, 'key', left, top, right, bottom, palette.pipColor);
   } else if (cell.shouldDrawLock) {
-    drawIcon(ctx, 'lock', left, top, right, bottom, palette.pipColor);
+    const lockColor = config.isPillar ? palette.pillarIcon : palette.pipColor;
+    drawIcon(ctx, 'lock', left, top, right, bottom, lockColor);
+  } else if (config.isPillar) {
+    const pad = fullW * 0.16;
+    drawIcon(ctx, 'pillar', left + pad, top + pad, right - pad, bottom - pad, palette.pillarIcon);
   } else if (config.isLightning) {
     drawIcon(ctx, 'lightning', left, top, right, bottom, palette.pipColor);
   } else if (config.isMirror) {
@@ -370,9 +394,26 @@ export function renderBoard(
   ctx.rect(bounds.left, bounds.top, boundsWidth(bounds), boundsHeight(bounds));
   ctx.clip();
 
+  // Draw moving dice first, then stationary Pillar arches on top so dice visibly tunnel underneath.
+  let hasPillars = false;
   for (let row = 0; row < board.numRows; row++) {
     for (let col = 0; col < board.numCols; col++) {
-      drawCell(ctx, board.getCell(row, col), bounds, padding, palette);
+      const cell = board.getCell(row, col);
+      if (cell.isPillar()) {
+        hasPillars = true;
+      } else {
+        drawCell(ctx, cell, bounds, padding, palette);
+      }
+    }
+  }
+  if (hasPillars) {
+    for (let row = 0; row < board.numRows; row++) {
+      for (let col = 0; col < board.numCols; col++) {
+        const cell = board.getCell(row, col);
+        if (cell.isPillar()) {
+          drawCell(ctx, cell, bounds, padding, palette);
+        }
+      }
     }
   }
 

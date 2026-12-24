@@ -1,8 +1,8 @@
 import { ThemeMode } from '../data/strings';
 import { GameBoard } from './board';
 import { MoveEffect, makeMoveEffect } from './moveEffects';
-import { LegalMove, Move } from './moves';
-import { Axis, Direction } from './types';
+import { IllegalMove, LegalMove, Move } from './moves';
+import { Axis, Coord, Direction } from './types';
 import { MoveValidator, makeMoveValidator } from './validators';
 
 export class MoveFactory {
@@ -26,10 +26,20 @@ export class MoveFactory {
     offset: number,
     board: GameBoard,
   ): Move {
-    return this.validator.validate(
-      this.makeMoveUnvalidated(axis, direction, offset, board),
-      board,
-    );
+    const unvalidated = this.makeMoveUnvalidated(axis, direction, offset, board);
+    if (unvalidated.transitions.length === 0) {
+      const laneLen = axis === Axis.HORIZONTAL ? board.numCols : board.numRows;
+      const locks: Coord[] = [];
+      for (let i = 0; i < laneLen; i++) {
+        const row = axis === Axis.HORIZONTAL ? offset : i;
+        const col = axis === Axis.HORIZONTAL ? i : offset;
+        if (board.getCell(row, col).isPillar()) {
+          locks.push({ row, col });
+        }
+      }
+      return new IllegalMove(locks, [], 'pillar');
+    }
+    return this.validator.validate(unvalidated, board);
   }
 
   makeMoveUnvalidated(

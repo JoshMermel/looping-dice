@@ -7,6 +7,7 @@ import {
   GearMoveEffect,
   LightningMoveEffect,
   MirrorMoveEffect,
+  PillarMoveEffect,
   WideMoveEffect,
 } from '../moveEffects';
 import {
@@ -322,5 +323,27 @@ describe('MoveValidators', () => {
       new HeavyValidator(),
     ]).validate(new BasicMove(Axis.HORIZONTAL, Direction.FORWARD, 0, 2, 2), comboBoard);
     expect(isIllegalMove(comboRes) && comboRes.reason).toBe('heavy');
+  });
+
+  it('PillarMoveEffect tunnels moving dice past stationary pillars and reverses cleanly', () => {
+    const board = GameBoard.fromStrings(3, 4, [
+      '0', 'P', '1', '2',
+      'P', 'P', 'P', 'P',
+      '3', '0', '1', '2',
+    ]);
+    const effect = new PillarMoveEffect(Axis.HORIZONTAL);
+    const move = effect.makeMove(Direction.FORWARD, 0, board);
+    expect(move.soundType).toBe('pillar');
+    move.animateProgress(1, board);
+    move.finalize(board);
+    expect(board.toArray().slice(0, 4)).toEqual(['2', 'P', '0', '1']);
+
+    const inv = move.inverse();
+    inv.animateProgress(1, board);
+    inv.finalize(board);
+    expect(board.toArray().slice(0, 4)).toEqual(['0', 'P', '1', '2']);
+
+    // Lane without pillars falls back to BasicMove
+    expect(effect.makeMove(Direction.FORWARD, 2, board).soundType).toBe('basic');
   });
 });
