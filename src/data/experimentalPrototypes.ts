@@ -9,10 +9,11 @@ interface PrototypeDraftSpec {
   tutorialText?: string;
 }
 
-// Curated aesthetic Pillar prototype pack (PX1–PX26):
-// Built around calm 2-3 color palettes, strong symmetry, sparse 2-4 cell goals,
-// iconic Looping Dice patterns (two_fish, dominoes, peas_in_a_pod, heist, icy_river, burger),
-// and strict pillar necessity (pillar_opt < noPillar_opt).
+// Curated aesthetic Pillar prototype pack (PX1–PX55):
+// PX1–PX26: initial calm/symmetric batch (opt 1–10).
+// PX27–PX55: expanded medium, hard, and Grandmaster batch (opt 5–14), introducing
+// 4x4 & 5x5 Pinwheel pillars, 5x5 Diagonal & Window showcases, and classic named patterns.
+// Every level is verified strictly pillar-necessary (pillar_opt < noPillar_opt, nearly all noP = inf).
 export const PILLAR_EXPERIMENTAL_SPECS: PrototypeDraftSpec[] = [
   {
     id: 'exp_pillar_s1_intro',
@@ -413,6 +414,512 @@ export const PILLAR_EXPERIMENTAL_SPECS: PrototypeDraftSpec[] = [
       '2', '0', '0', '0', '2',
       '2', 'P', '0', 'P', '0',
       '2', '2', '2', '0', '0',
+    ],
+  },
+  // --- Expanded Batch: Medium (PX27–PX37), Hard (PX38–PX49), Grandmaster (PX50–PX55) ---
+  {
+    id: 'exp_pillar_pin4_swap_2',
+    opt: 5, // 4x4 Pinwheel intro: calm green, only 2 inner gems swap (diff=2, noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '3', 'P', '3', '3',
+      '3', '0', '1', 'P',
+      'P', '2', '0', '3',
+      '3', '3', 'P', '3',
+    ],
+    goal: [
+      '3', 'P', '3', '3',
+      '3', '0', '2', 'P',
+      'P', '1', '0', '3',
+      '3', '3', 'P', '3',
+    ],
+  },
+  {
+    id: 'exp_pillar_pin5_plus_to_x',
+    opt: 5, // 5x5 Pinwheel: calm blue, green plus turns into green X (noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '2', 'P', '2', '2', '2',
+      '2', '2', '3', '2', 'P',
+      '2', '3', 'P', '3', '2',
+      'P', '2', '3', '2', '2',
+      '2', '2', '2', 'P', '2',
+    ],
+    goal: [
+      '2', 'P', '2', '2', '2',
+      '2', '3', '2', '3', 'P',
+      '2', '2', 'P', '2', '2',
+      'P', '3', '2', '3', '2',
+      '2', '2', '2', 'P', '2',
+    ],
+  },
+  {
+    id: 'exp_pillar_dia5_ring_rot90',
+    opt: 6, // 5x5 4-pillar diamond vault: rotate 4 hugging gems 90 deg (diff=4, noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '2', '2', '0', '2', '2',
+      '2', '1', 'P', '3', '2',
+      '0', 'P', '2', 'P', '0',
+      '2', '3', 'P', '1', '2',
+      '2', '2', '0', '2', '2',
+    ],
+    goal: [
+      '2', '2', '0', '2', '2',
+      '2', '3', 'P', '1', '2',
+      '0', 'P', '2', 'P', '0',
+      '2', '1', 'P', '3', '2',
+      '2', '2', '0', '2', '2',
+    ],
+  },
+  {
+    id: 'exp_pillar_pin4_corners_rot90',
+    opt: 6, // 4x4 Pinwheel: calm red/green core, swap yellow & blue corners (diff=4, noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '1', 'P', '0', '2',
+      '0', '3', '3', 'P',
+      'P', '3', '3', '0',
+      '2', '0', 'P', '1',
+    ],
+    goal: [
+      '2', 'P', '0', '1',
+      '0', '3', '3', 'P',
+      'P', '3', '3', '0',
+      '1', '0', 'P', '2',
+    ],
+  },
+  {
+    id: 'exp_pillar_3x3_diag_swap',
+    opt: 7, // 3x3 3-pillar diagonal (all 2-cycles!): transpose the two triangles (noP: inf)
+    numRows: 3,
+    numCols: 3,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: ['P', '0', '1', '2', 'P', '0', '3', '2', 'P'],
+    goal: ['P', '2', '3', '0', 'P', '2', '1', '0', 'P'],
+  },
+  {
+    id: 'exp_pillar_roundabout_5x3',
+    opt: 7, // 5x3 Roundabout with 5 pillars: blue & green arcs straighten into side columns (noP: inf)
+    numRows: 5,
+    numCols: 3,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: ['P', '2', 'P', '2', '0', '2', '0', 'P', '0', '3', '0', '3', 'P', '3', 'P'],
+    goal: ['P', '0', 'P', '2', '0', '3', '2', 'P', '3', '2', '0', '3', 'P', '0', 'P'],
+  },
+  {
+    id: 'exp_pillar_4x3_swap_stairs',
+    opt: 7, // 4x3 Swap Stairs: pure 2-color staircase invert across 2 corner pillars (noP: inf)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: ['P', '0', '0', '1', '0', '0', '1', '1', '0', '1', '1', 'P'],
+    goal: ['P', '1', '1', '0', '1', '1', '0', '0', '1', '0', '0', 'P'],
+  },
+  {
+    id: 'exp_pillar_4x3_burger_deluxe',
+    opt: 8, // 4x3 Burger Deluxe: swap BOTH patties AND yellow/blue buns (noP: 10)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: ['P', '1', 'P', '0', '0', '0', '3', '3', '3', 'P', '2', 'P'],
+    goal: ['P', '2', 'P', '3', '3', '3', '0', '0', '0', 'P', '1', 'P'],
+  },
+  {
+    id: 'exp_pillar_5x3_staircase',
+    opt: 8, // 5x3 Staircase: pure 2-color blue/yellow invert across 3 diagonal pillars (noP: inf)
+    numRows: 5,
+    numCols: 3,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: ['P', '2', '2', '1', '2', '2', '1', 'P', '2', '1', '1', '2', '1', '1', 'P'],
+    goal: ['P', '1', '1', '2', '1', '1', '2', 'P', '1', '2', '2', '1', '2', '2', 'P'],
+  },
+  {
+    id: 'exp_pillar_pin4_compact_corners',
+    opt: 8, // 4x4 Pinwheel: pure 2-color, expand 2x2 red core out to the 4 corners (noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '2', 'P', '2', '2',
+      '2', '0', '0', 'P',
+      'P', '0', '0', '2',
+      '2', '2', 'P', '2',
+    ],
+    goal: [
+      '0', 'P', '2', '0',
+      '2', '2', '2', 'P',
+      'P', '2', '2', '2',
+      '0', '2', 'P', '0',
+    ],
+  },
+  {
+    id: 'exp_pillar_4x3_not_equals',
+    opt: 8, // 4x3 Not Equals: invert top/bottom bars & middle pair across 2 side pillars (noP: inf)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: ['0', '0', '0', 'P', '1', '2', '2', '1', 'P', '3', '3', '3'],
+    goal: ['3', '3', '3', 'P', '2', '1', '1', '2', 'P', '0', '0', '0'],
+  },
+  {
+    id: 'exp_pillar_4x3_keep_bottom',
+    opt: 9, // 4x3 Keep Bottom Stripe: preserve green base while transposing across 3 pillars (noP: inf)
+    numRows: 4,
+    numCols: 3,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: ['P', '0', '0', '1', 'P', '1', '2', '2', 'P', '3', '3', '3'],
+    goal: ['P', '1', '2', '0', 'P', '2', '0', '1', 'P', '3', '3', '3'],
+  },
+  {
+    id: 'exp_pillar_k2s_4x4_diag',
+    opt: 9, // 4x4 Keep Two Stripes: preserve green L-frame while transposing inner stripes (noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '3', 'P', '0', '0',
+      '3', '1', 'P', '1',
+      '3', '2', '2', 'P',
+      '3', '3', '3', '3',
+    ],
+    goal: [
+      '3', 'P', '1', '2',
+      '3', '0', 'P', '2',
+      '3', '0', '1', 'P',
+      '3', '3', '3', '3',
+    ],
+  },
+  {
+    id: 'exp_pillar_diag4_L_wings',
+    opt: 9, // 4x4 Diagonal 4-pillar: calm blue, yellow & red corner L-wings swap (diff=6, noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      'P', '2', '1', '1',
+      '2', 'P', '2', '1',
+      '0', '2', 'P', '2',
+      '0', '0', '2', 'P',
+    ],
+    goal: [
+      'P', '2', '0', '0',
+      '2', 'P', '2', '0',
+      '1', '2', 'P', '2',
+      '1', '1', '2', 'P',
+    ],
+  },
+  {
+    id: 'exp_pillar_cross5_inner_outer',
+    opt: 9, // 5x5 Pillar Cross: calm green, swap blue outer & yellow inner corners (9-move palindrome, noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '2', '3', 'P', '3', '2',
+      '3', '1', 'P', '1', '3',
+      'P', 'P', 'P', 'P', 'P',
+      '3', '1', 'P', '1', '3',
+      '2', '3', 'P', '3', '2',
+    ],
+    goal: [
+      '1', '3', 'P', '3', '1',
+      '3', '2', 'P', '2', '3',
+      'P', 'P', 'P', 'P', 'P',
+      '3', '2', 'P', '2', '3',
+      '1', '3', 'P', '3', '1',
+    ],
+  },
+  {
+    id: 'exp_pillar_5x4_6p_swap_bars',
+    opt: 9, // 5x4 6-pillar Vault: swap yellow & blue bars across center pillars (9-move palindrome, noP: inf)
+    numRows: 5,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      'P', '0', '0', 'P',
+      '1', '1', '1', '1',
+      '3', 'P', 'P', '3',
+      '2', '2', '2', '2',
+      'P', '0', '0', 'P',
+    ],
+    goal: [
+      'P', '0', '0', 'P',
+      '2', '2', '2', '2',
+      '3', 'P', 'P', '3',
+      '1', '1', '1', '1',
+      'P', '0', '0', 'P',
+    ],
+  },
+  {
+    id: 'exp_pillar_quad_stripe_2p',
+    opt: 9, // 4x4 Quad Stripe: classic 4-stripe transpose with 2 center-diagonal pillars (noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '0', '0', '0', '0',
+      '1', 'P', '1', '1',
+      '2', '2', 'P', '2',
+      '3', '3', '3', '3',
+    ],
+    goal: [
+      '0', '1', '2', '3',
+      '0', 'P', '2', '3',
+      '0', '1', 'P', '3',
+      '0', '1', '2', '3',
+    ],
+  },
+  {
+    id: 'exp_pillar_pin4_inner_outer',
+    opt: 10, // 4x4 Pinwheel: calm red, swap 4 yellow corners with 2x2 blue center (diff=8, noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '1', 'P', '0', '1',
+      '0', '2', '2', 'P',
+      'P', '2', '2', '0',
+      '1', '0', 'P', '1',
+    ],
+    goal: [
+      '2', 'P', '0', '2',
+      '0', '1', '1', 'P',
+      'P', '1', '1', '0',
+      '2', '0', 'P', '2',
+    ],
+  },
+  {
+    id: 'exp_pillar_diag5_corner_L',
+    opt: 10, // 5x5 Anti-Diagonal 5-pillar: calm red, only 2 corner L-wings swap (diff=6, noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '1', '1', '0', '0', 'P',
+      '1', '0', '0', 'P', '0',
+      '0', '0', 'P', '0', '0',
+      '0', 'P', '0', '0', '2',
+      'P', '0', '0', '2', '2',
+    ],
+    goal: [
+      '2', '2', '0', '0', 'P',
+      '2', '0', '0', 'P', '0',
+      '0', '0', 'P', '0', '0',
+      '0', 'P', '0', '0', '1',
+      'P', '0', '0', '1', '1',
+    ],
+  },
+  {
+    id: 'exp_pillar_win5_plus_to_corners',
+    opt: 10, // 5x5 5-pillar X: pure 2-color, red cross explodes into 4 red corner-bars (noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '2', '2', '0', '2', '2',
+      '2', 'P', '0', 'P', '2',
+      '0', '0', 'P', '0', '0',
+      '2', 'P', '0', 'P', '2',
+      '2', '2', '0', '2', '2',
+    ],
+    goal: [
+      '0', '0', '2', '0', '0',
+      '2', 'P', '2', 'P', '2',
+      '2', '2', 'P', '2', '2',
+      '2', 'P', '2', 'P', '2',
+      '0', '0', '2', '0', '0',
+    ],
+  },
+  {
+    id: 'exp_pillar_pin5_big_corners_rot90',
+    opt: 10, // 5x5 Pinwheel: calm 3 colors, red & green big corners rotate 90 deg (noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '0', 'P', '2', '3', '3',
+      '0', '0', '2', '3', 'P',
+      '2', '2', 'P', '2', '2',
+      'P', '3', '2', '0', '0',
+      '3', '3', '2', 'P', '0',
+    ],
+    goal: [
+      '3', 'P', '2', '0', '0',
+      '3', '3', '2', '0', 'P',
+      '2', '2', 'P', '2', '2',
+      'P', '0', '2', '3', '3',
+      '0', '0', '2', 'P', '3',
+    ],
+  },
+  {
+    id: 'exp_pillar_mid2_quad_swap',
+    opt: 11, // 4x4 2-pillar Diagonal Mirror: calm 3 colors, blue & green 2x2 blocks swap (diff=8, noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '0', '0', '2', '2',
+      '0', 'P', '2', '2',
+      '3', '3', 'P', '0',
+      '3', '3', '0', '0',
+    ],
+    goal: [
+      '0', '0', '3', '3',
+      '0', 'P', '3', '3',
+      '2', '2', 'P', '0',
+      '2', '2', '0', '0',
+    ],
+  },
+  {
+    id: 'exp_pillar_pin5_half_flip',
+    opt: 11, // 5x5 Pinwheel: pure 2-color yin-yang half-board 180 flip (noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '0', 'P', '0', '0', '0',
+      '0', '0', '0', '0', 'P',
+      '0', '0', 'P', '2', '2',
+      'P', '2', '2', '2', '2',
+      '2', '2', '2', 'P', '2',
+    ],
+    goal: [
+      '2', 'P', '2', '2', '2',
+      '2', '2', '2', '2', 'P',
+      '2', '2', 'P', '0', '0',
+      'P', '0', '0', '0', '0',
+      '0', '0', '0', 'P', '0',
+    ],
+  },
+  {
+    id: 'exp_pillar_diag5_big_tri',
+    opt: 12, // 5x5 Grand Swap Triangles: pure 2-color red & blue triangles swap across 5 pillars (noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '0', '0', '0', '0', 'P',
+      '0', '0', '0', 'P', '2',
+      '0', '0', 'P', '2', '2',
+      '0', 'P', '2', '2', '2',
+      'P', '2', '2', '2', '2',
+    ],
+    goal: [
+      '2', '2', '2', '2', 'P',
+      '2', '2', '2', 'P', '0',
+      '2', '2', 'P', '0', '0',
+      '2', 'P', '0', '0', '0',
+      'P', '0', '0', '0', '0',
+    ],
+  },
+  {
+    id: 'exp_pillar_pin5_inner_outer',
+    opt: 12, // 5x5 Pinwheel: calm blue, 4 red outer corners swap with 4 yellow inner gems (diff=8, noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '0', 'P', '2', '2', '0',
+      '2', '1', '2', '1', 'P',
+      '2', '2', 'P', '2', '2',
+      'P', '1', '2', '1', '2',
+      '0', '2', '2', 'P', '0',
+    ],
+    goal: [
+      '1', 'P', '2', '2', '1',
+      '2', '0', '2', '0', 'P',
+      '2', '2', 'P', '2', '2',
+      'P', '0', '2', '0', '2',
+      '1', '2', '2', 'P', '1',
+    ],
+  },
+  {
+    id: 'exp_pillar_pin5_swap_2_corners',
+    opt: 12, // 5x5 Pinwheel Grandmaster: only yellow & green corners swap — diff=6, opt=12, noP: inf!
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '0', 'P', '2', '1', '1',
+      '0', '0', '2', '1', 'P',
+      '2', '2', 'P', '2', '2',
+      'P', '3', '2', '0', '0',
+      '3', '3', '2', 'P', '0',
+    ],
+    goal: [
+      '0', 'P', '2', '3', '3',
+      '0', '0', '2', '3', 'P',
+      '2', '2', 'P', '2', '2',
+      'P', '1', '2', '0', '0',
+      '1', '1', '2', 'P', '0',
+    ],
+  },
+  {
+    id: 'exp_pillar_pin4_ai_180',
+    opt: 12, // 4x4 Pinwheel AI 180: classic 4 quadrants rotate 180 deg across 4 pinwheel pillars (noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '0', 'P', '1', '1',
+      '0', '0', '1', 'P',
+      'P', '2', '3', '3',
+      '2', '2', 'P', '3',
+    ],
+    goal: [
+      '3', 'P', '2', '2',
+      '3', '3', '2', 'P',
+      'P', '1', '0', '0',
+      '1', '1', 'P', '0',
+    ],
+  },
+  {
+    id: 'exp_pillar_diag5_tri_corners',
+    opt: 13, // 5x5 Grand Swap Triangles + Gems: swap green/blue triangles & yellow/red corners (noP: inf)
+    numRows: 5,
+    numCols: 5,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '1', '3', '3', '3', 'P',
+      '3', '3', '3', 'P', '2',
+      '3', '3', 'P', '2', '2',
+      '3', 'P', '2', '2', '2',
+      'P', '2', '2', '2', '0',
+    ],
+    goal: [
+      '0', '2', '2', '2', 'P',
+      '2', '2', '2', 'P', '3',
+      '2', '2', 'P', '3', '3',
+      '2', 'P', '3', '3', '3',
+      'P', '3', '3', '3', '1',
+    ],
+  },
+  {
+    id: 'exp_pillar_mid2_ai_180',
+    opt: 14, // 4x4 AI 180 Grandmaster: classic 4 quadrants rotate 180 deg around 2 center pillars (noP: inf)
+    numRows: 4,
+    numCols: 4,
+    moveFactorySpec: 'PILLAR|PILLAR|NONE',
+    initial: [
+      '0', '0', '1', '1',
+      '0', 'P', '1', '1',
+      '2', '2', 'P', '3',
+      '2', '2', '3', '3',
+    ],
+    goal: [
+      '3', '3', '2', '2',
+      '3', 'P', '2', '2',
+      '1', '1', 'P', '0',
+      '1', '1', '0', '0',
     ],
   },
 ];
